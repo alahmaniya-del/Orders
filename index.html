@@ -957,18 +957,18 @@ const SUPPLIERS = [
     ["z12","מלפפון 301-350 במלח 9 ליטר מוטולה",10]
   ]},
   { id:"cocacola", name:"קוקה קולה", category:"", products:[
-    ["c1","פיוזטי",3],
-    ["c2","מים תפוחים 500 מ\"ל",1],
-    ["c3","מים אפרסק 500 מ\"ל",1],
-    ["c4","מים 500 מ\"ל",6],
-    ["c5","מאלטי 500 מ\"ל זכוכית",2],
-    ["c6","סודה",3],
     ["c7","קוקה קולה פחית",12],
     ["c8","זירו פחית",12],
-    ["c9","ענבים זכוכית 330 מ\"ל",3],
     ["c10","זירו ספרייט פחית",2],
     ["c11","פאנטה פחית",2],
-    ["c12","בירה קלסברג",2]
+    ["c1","פיוזטי",3],
+    ["c6","סודה",3],
+    ["c12","בירה קלסברג",2],
+    ["c5","מאלטי 500 מ\"ל זכוכית",2],
+    ["c9","ענבים זכוכית 330 מ\"ל",3],
+    ["c4","מים 500 מ\"ל",6],
+    ["c2","מים תפוחים 500 מ\"ל",1],
+    ["c3","מים אפרסק 500 מ\"ל",1]
   ]},
   { id:"orpaami", name:"אור פעמי", category:"", products:[
     ["o1","מגש פלסטיק מחולק ל-3 שחור",1],
@@ -2082,7 +2082,7 @@ function repOpenSup(id){
 document.getElementById("setSecBtn").addEventListener("click",()=>showSettings("sec"));
 document.getElementById("setBack").addEventListener("click",()=>{ if(setPanel!=="main") showSettings("main"); else { pinOk=false; showHome(); } });
 // set when the site file (index.html) is built
-const APP_BUILD="24.11.2026 · 20:56";
+const APP_BUILD="29.11.2026 · 15:36";
 document.getElementById("appVer").textContent = APP_BUILD.startsWith("__") ? "גרסת תצוגה (קישור Claude)" : "עדכון אחרון של האפליקציה: "+APP_BUILD;
 function repPerUI(){ document.querySelectorAll("#repPer button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===repPeriod?"true":"false"));
   const box=document.getElementById("repRange"); box.hidden=repPeriod!=="custom";
