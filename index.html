@@ -911,9 +911,9 @@ const BUSINESS = "הלחמניא";
 // branches: each one keeps its own targets, prices, products and history (chosen per phone)
 const BRANCHES = {
   rishon:{ name:"ראשון לציון", pdf:"סניף ראשון לציון, יוסף לישנסקי 17", prefix:"",
-           tiles:["basar","cocacola","yeshm","zafrani","lechem","orpaami","yeshm_fr","rs"] },
+           tiles:["agam","cocacola","yeshm","zafrani","lechem","orpaami","yeshm_fr","rs"] },
   jlm:   { name:"ירושלים", pdf:"סניף ירושלים, התות 6, שוק מחנה יהודה", prefix:"jlm_",
-           tiles:["basar","cocacola","yeshm","zafrani","lechem","orpaami","yeshm_ti","rs"] }
+           tiles:["agam","cocacola","yeshm","zafrani","lechem","orpaami","yeshm_ti","rs"] }
 };
 let branchId = (()=>{ try{ const b=localStorage.getItem("hl_branch"); return BRANCHES[b]?b:"rishon"; }catch(e){ return "rishon"; } })();
 const branch = () => BRANCHES[branchId];
@@ -955,6 +955,20 @@ const SUPPLIERS = [
     ["z10","שמן זית סבא חביב",2],
     ["z11","מוטי",10],
     ["z12","מלפפון 301-350 במלח 9 ליטר מוטולה",10]
+  ]},
+  { id:"agam", name:"אגמ סחר", category:"", products:[
+    ["g1","שמן סויה 17.4 ליטר",10],
+    ["g2","טחינה הר ברכה",6],
+    ["g3","מלח",1],
+    ["g4","מלח גס",1],
+    ["g5","סוכר",1],
+    ["g6","שום פלקס",2],
+    ["g7","חרדל תלמה 5 ק״ג",1],
+    ["g8","עמבה 5 קג",2],
+    ["g9","מיונז 5 קג",3],
+    ["g10","שמן זית סבא חביב",2],
+    ["g11","מוטי",10],
+    ["g12","מלפפון 301-350 במלח 9 ליטר מוטולה",10]
   ]},
   { id:"cocacola", name:"קוקה קולה", category:"", products:[
     ["c7","קוקה קולה פחית",12],
@@ -1066,6 +1080,7 @@ const PRICES = {
   r1:142.5, r2:78, r3:96, r4:132, r5:85.2, r6:126, r8:53, r9:28.6, r11:204, r12:44,
   l1:3, l2:3.53,
   z1:109, z2:289, z7:81, z8:23.5, z9:110, z10:125, z11:49, z12:89,
+  g1:109, g2:289, g7:81, g8:23.5, g9:110, g10:125, g11:49, g12:89,
   o1:178, o2:155, o7:9.9, o9:92, o11:14, o13:12.5, o14:114, o15:60, o16:3.7, o18:27, o19:12, o28:148, o29:90, o31:78, o32:12, o35:125, o36:276, o37:192, o38:157, o39:276, o40:159
 };
 SUPPLIERS.forEach(s=>s.products.forEach(p=>{ p.basePrice = PRICES[p.id]!=null ? PRICES[p.id] : null; p.price=p.basePrice; }));
@@ -2082,7 +2097,7 @@ function repOpenSup(id){
 document.getElementById("setSecBtn").addEventListener("click",()=>showSettings("sec"));
 document.getElementById("setBack").addEventListener("click",()=>{ if(setPanel!=="main") showSettings("main"); else { pinOk=false; showHome(); } });
 // set when the site file (index.html) is built
-const APP_BUILD="29.11.2026 · 15:36";
+const APP_BUILD="23.12.2026 · 09:11";
 document.getElementById("appVer").textContent = APP_BUILD.startsWith("__") ? "גרסת תצוגה (קישור Claude)" : "עדכון אחרון של האפליקציה: "+APP_BUILD;
 function repPerUI(){ document.querySelectorAll("#repPer button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===repPeriod?"true":"false"));
   const box=document.getElementById("repRange"); box.hidden=repPeriod!=="custom";
