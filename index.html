@@ -322,6 +322,9 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .back{background:none;border:0;color:var(--accent);font:inherit;font-weight:800;font-size:15px;padding:6px 0;cursor:pointer}
 .sname{font-family:var(--display);font-size:26px;line-height:1.1;margin:2px 0 0;text-wrap:balance}
 .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.datepick{position:relative;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.datepick.other{background:var(--accent);color:var(--accent-ink);text-decoration:none}
+.datepick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;font-size:16px;cursor:pointer}
 .pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-variant-numeric:tabular-nums}
 .pill.err{background:var(--err-soft);color:var(--err)}
 .pill.warn{background:var(--warn-soft);color:var(--warn)}
@@ -476,10 +479,21 @@ li.addrow button:focus-visible{outline:2px solid var(--accent)}
 .dlg-yes{flex:1;color:#fff}
 .dlg.del .dlg-yes{background:var(--err)}
 .dlg.hide .dlg-yes{background:#8c8a84}
+.dlg.move .dlg-yes{background:var(--accent);color:var(--accent-ink)}
+.dlg-datebox{position:relative;display:block;margin-bottom:8px}
+.dlg-datebox .dlg-date{margin:0}
+.dlg-datebox b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:8px;font-size:20px;font-weight:800;pointer-events:none;color:var(--ink);font-variant-numeric:tabular-nums}
+.dlg-datebox .dlg-date{color:transparent}
+.dlg-datebox .dlg-date::-webkit-datetime-edit{color:transparent}
 .hrow{position:relative;border-radius:12px;overflow:hidden}
 .hrow details{position:relative;z-index:1;touch-action:pan-y}
 .hdel{position:absolute;inset-block:0;inset-inline-end:0;width:96px;border:0;border-radius:12px;background:var(--err);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
 .hhint{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
+.dlg-date{font:inherit;font-size:19px;font-weight:700;text-align:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%;box-sizing:border-box;margin-bottom:8px;min-height:48px}
+.hist summary .when{position:relative;cursor:pointer;flex:none;overflow:visible;text-overflow:clip}
+.hist summary .n{min-width:0;white-space:normal;text-align:center;margin-inline-start:auto}
+.hist summary .when input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.hist .hsent{padding:0 14px 8px;color:var(--muted);font-size:13px;font-weight:700}
 .dlg-pin{font:inherit;font-size:22px;font-weight:700;text-align:center;letter-spacing:.3em;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%;box-sizing:border-box}
 .dlg.shake{animation:shake .35s}
 .dlg-no{background:var(--bg);color:var(--ink)}
@@ -514,9 +528,6 @@ html:has(body.on-home){background:var(--bg)}
 .intro-line{display:block;height:1.5px;width:min(46vw,200px);background:linear-gradient(90deg,transparent,#c7c2b5,transparent);transform:scaleX(0);animation:introLine 1s cubic-bezier(.2,.7,.2,1) 2.1s forwards}
 .intro-t{font-family:var(--display);font-size:clamp(17px,4.8vw,22px);letter-spacing:.06em;color:#c7c2b5;white-space:nowrap}
 .intro-t span{display:inline-block;opacity:0;animation:introCh .35s ease-out forwards}
-.intro-ver{position:fixed;inset-inline:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);text-align:center;font-family:var(--body);font-size:14px;font-weight:600;color:#c7c2b5;opacity:0;animation:introVer .8s ease-out .5s forwards}
-@keyframes introVer{to{opacity:.85}}
-@media (prefers-reduced-motion:reduce){.intro-ver{animation:none;opacity:.85}}
 .intro-reset *{animation:none!important}
 @keyframes introOpen{40%{opacity:1}to{clip-path:circle(75% at 50% 55%);opacity:1;transform:scale(1);filter:blur(0)}}
 @keyframes introShine{to{background-position:0 0}}
@@ -590,7 +601,6 @@ body.kp-open #supView header{padding-block:4px 6px}
 
 <div dir="rtl">
   <div class="intro-bg" id="introBg" aria-hidden="true">
-    <div class="intro-ver" id="introVer"></div>
     <div class="intro-in">
       <div class="logo intro-logo"></div>
       <i class="intro-line"></i>
@@ -630,7 +640,7 @@ body.kp-open #supView header{padding-block:4px 6px}
       <button class="back" id="backBtn" type="button">→ כל הספקים</button>
       <h1 class="sname" id="supName"></h1>
       <div class="meta">
-        <span class="pill" id="date"></span>
+        <label class="pill datepick" id="dateWrap"><span id="date"></span><input type="date" id="orderDay" aria-label="תאריך ההזמנה"></label>
         <span class="pill" id="count"></span>
         <span class="pill err" id="overPill" hidden></span>
         <span class="spacer"></span>
@@ -783,7 +793,6 @@ body.kp-open #supView header{padding-block:4px 6px}
       <div class="set-list">
         <button type="button" class="set-item" id="setRep"><span class="set-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></span><span class="set-tx"><b>דוחות</b><small>ניצול מסגרת · השוואה לחודשים ותקופות</small></span><span class="set-ch" aria-hidden="true">‹</span></button>
         <button type="button" class="set-item" id="setHistBtn"><span class="set-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="set-tx"><b>היסטוריית הזמנות</b><small>כל ההזמנות לפי תקופה · ספק נפתח בהיסטוריה שלו</small></span><span class="set-ch" aria-hidden="true">‹</span></button>
-        <button type="button" class="set-item" id="setShift"><span class="set-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17.5h6"/></svg></span><span class="set-tx"><b>סידור משמרות</b><small>שיבוץ שבועי · עובדים · PDF</small></span><span class="set-ch" aria-hidden="true">‹</span></button>
       </div>
       <div class="set-grp-h">אבטחה</div>
       <div class="set-list">
@@ -810,8 +819,6 @@ body.kp-open #supView header{padding-block:4px 6px}
     </div>
     </div>
   </section>
-  <section id="shiftView" hidden></section>
-
   <section id="docView" class="wrap" hidden>
     <header>
       <button class="back" id="docBack" type="button">→ חזרה</button>
@@ -866,6 +873,7 @@ body.kp-open #supView header{padding-block:4px 6px}
     <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgQ">
       <div class="dlg-q" id="dlgQ"></div>
       <div class="dlg-name" id="dlgName"></div>
+      <label class="dlg-datebox" id="dlgDateBox" hidden><input class="dlg-date" id="dlgDate" type="date" aria-label="תאריך ההזמנה"><b id="dlgDateTxt"></b></label>
       <input class="dlg-pin" id="dlgPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" hidden>
       <div class="pin-err" id="dlgErr" role="alert"></div>
       <button type="button" class="fid-btn" data-fid="dlg" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg>זיהוי פנים</button>
@@ -1112,7 +1120,7 @@ const T = {
       preparing:"מכין את ההזמנה…", cancelled:"השליחה בוטלה", busy:"חלון כבר פתוח, נסה שוב בעוד רגע", fail:"לא הצלחתי להכין את ההזמנה. נסה שוב.",
       noLib:"לא הצלחתי לטעון את כלי ה-PDF. נסה לרענן את הדף.", noDl:"שליחת קבצים לא זמינה כאן. נסה לפתוח את הדף מחדש.",
       ready:"ההזמנה מוכנה – לחץ לשליחה", tapAgain:"לחץ שוב כדי לפתוח את השיתוף", shareFail:"לא הצלחתי לשתף. נסה שוב.",
-      lblTarget:"יעד ", noPrice:"חסר מחיר", del:"מחק", dlgDelQ:"אתה בטוח למחוק מוצר זה?", dlgHideQ:"אתה בטוח להסתיר מוצר זה?", dlgDelYes:"כן, מחק", dlgHideYes:"כן, הסתר", dlgNo:"ביטול", hide:"הסתר", show:"הצג", actsCol:"פעולות", deleted:n=>"המוצר \""+n+"\" נמחק", nameLbl:"שם המוצר", nameReq:"חובה לתת שם למוצר החדש", addProd:"+ הוסף מוצר", newProd:"מוצר חדש", updPrice:"עדכן מחיר", priceLbl:"מחיר ₪", editFinish:"סיים עריכה", pinQ:"הקלד קוד", pinWrong:"קוד שגוי, נסה שוב", pinNo:"ביטול", oaTitle:"חרגת מההזמנה הקודמת ב:", monthLine:(m,v)=>"לאחר הזמנה זו, סה״כ חודש "+m+": "+money(v), monthUp:(m,v,d)=>"יותר מחודש "+m+" ("+money(v)+") ב-"+money(d), monthDown:(m,v,d)=>"פחות מחודש "+m+" ("+money(v)+") ב-"+money(d), monthSame:m=>"בדיוק כמו חודש "+m, monthNone:m=>"אין עדיין נתונים לחודש "+m, gaTitle:"כל הכבוד! הוזלת מההזמנה הקודמת ב:", oaTitleU:"הזמנת יותר מההזמנה הקודמת ב:", gaTitleU:"כל הכבוד! הזמנת פחות מההזמנה הקודמת ב:", unitsN:n=>n+" יחידות", oaDetailU:(p,n)=>"הקודמת: "+p+" יח׳  ·  עכשיו: "+n+" יח׳", gaYes:"שלח הזמנה", gaNo:"חזרה", oaAmount:d=>money(d), oaDetail:(prev,now)=>"הקודמת: "+money(prev)+"  ·  עכשיו: "+money(now)+"  (לפני מע״מ)", oaYes:"אשר ושלח", oaNo:"ביטול", oaCancelled:"השליחה בוטלה – אפשר לתקן את הכמויות", smart:"הזמנה חכמה", smartArm:"לחץ שוב למילוי", smartFull:"עוד אין היסטוריה לספק הזה – מולאה הזמנה מלאה לפי היעדים. בדוק ותקן לפני השליחה.", smartDone:n=>"מולא לפי ממוצע "+(n===1?"ההזמנה האחרונה":n+" ההזמנות האחרונות")+". בדוק ותקן לפני השליחה.", totalLbl:"סה״כ הזמנה · לפני מע״מ", perUnit:"ליח׳", noPriceN:n=>(n===1?"מוצר אחד":n+" מוצרים")+" בהזמנה בלי מחיר – לא נכללים בסכום", search:"חיפוש", notFinal:"סכום לא סופי · לפני מע״מ", notFinalShort:"לא סופי", noPricesShort:"אין מחירים", noPricesAll:"לספק הזה אין מחירים – אין סכום להזמנה", histTotal:"סה״כ לפני מע״מ", monthSoFar:(n,t,g)=>["סיכום עד כה: "+money(t)+" לפני מע״מ","כולל מע״מ: "+money(g)+"  ·  "+n+(n===1?" הזמנה":" הזמנות")], monthCount:n=>n+(n===1?" הזמנה":" הזמנות")+" החודש", vatLbl:"מע״מ 18%", grandLbl:"סה״כ כולל מע״מ", hist:"היסטוריה", histBack:"→ חזרה", histTitle:n=>"היסטוריית הזמנות · "+n, histEmpty:"עוד לא נשלחו הזמנות לספק הזה.", histSwipe:"להסרת הזמנה – החלק אותה ימינה", histDelQ:"למחוק את ההזמנה הזו מההיסטוריה?", pinPh:"קוד", histCount:n=>n+" מוצרים", noteWord:"הערה: ", missRow:"לא סומן – רשום כמות (גם 0)", notMarked:n=>(n===1?"מוצר אחד לא סומן":n+" מוצרים לא סומנו")+". סמן הכול לפני השליחה.", lblLeft:"נשאר במלאי ", lblQty:"כמות להזמנה ", locale:"he-IL", dir:"rtl"},
+      lblTarget:"יעד ", noPrice:"חסר מחיר", del:"מחק", dlgDelQ:"אתה בטוח למחוק מוצר זה?", dlgHideQ:"אתה בטוח להסתיר מוצר זה?", dlgDelYes:"כן, מחק", dlgHideYes:"כן, הסתר", dlgNo:"ביטול", hide:"הסתר", show:"הצג", actsCol:"פעולות", deleted:n=>"המוצר \""+n+"\" נמחק", nameLbl:"שם המוצר", nameReq:"חובה לתת שם למוצר החדש", addProd:"+ הוסף מוצר", newProd:"מוצר חדש", updPrice:"עדכן מחיר", priceLbl:"מחיר ₪", editFinish:"סיים עריכה", pinQ:"הקלד קוד", pinWrong:"קוד שגוי, נסה שוב", pinNo:"ביטול", oaTitle:"חרגת מההזמנה הקודמת ב:", monthLine:(m,v)=>"לאחר הזמנה זו, סה״כ חודש "+m+": "+money(v), monthUp:(m,v,d)=>"יותר מחודש "+m+" ("+money(v)+") ב-"+money(d), monthDown:(m,v,d)=>"פחות מחודש "+m+" ("+money(v)+") ב-"+money(d), monthSame:m=>"בדיוק כמו חודש "+m, monthNone:m=>"אין עדיין נתונים לחודש "+m, gaTitle:"כל הכבוד! הוזלת מההזמנה הקודמת ב:", oaTitleU:"הזמנת יותר מההזמנה הקודמת ב:", gaTitleU:"כל הכבוד! הזמנת פחות מההזמנה הקודמת ב:", unitsN:n=>n+" יחידות", oaDetailU:(p,n)=>"הקודמת: "+p+" יח׳  ·  עכשיו: "+n+" יח׳", gaYes:"שלח הזמנה", gaNo:"חזרה", oaAmount:d=>money(d), oaDetail:(prev,now)=>"הקודמת: "+money(prev)+"  ·  עכשיו: "+money(now)+"  (לפני מע״מ)", oaYes:"אשר ושלח", oaNo:"ביטול", oaCancelled:"השליחה בוטלה – אפשר לתקן את הכמויות", smart:"הזמנה חכמה", smartArm:"לחץ שוב למילוי", smartFull:"עוד אין היסטוריה לספק הזה – מולאה הזמנה מלאה לפי היעדים. בדוק ותקן לפני השליחה.", smartDone:n=>"מולא לפי ממוצע "+(n===1?"ההזמנה האחרונה":n+" ההזמנות האחרונות")+". בדוק ותקן לפני השליחה.", totalLbl:"סה״כ הזמנה · לפני מע״מ", perUnit:"ליח׳", noPriceN:n=>(n===1?"מוצר אחד":n+" מוצרים")+" בהזמנה בלי מחיר – לא נכללים בסכום", search:"חיפוש", notFinal:"סכום לא סופי · לפני מע״מ", notFinalShort:"לא סופי", noPricesShort:"אין מחירים", noPricesAll:"לספק הזה אין מחירים – אין סכום להזמנה", histTotal:"סה״כ לפני מע״מ", monthSoFar:(n,t,g)=>["סיכום עד כה: "+money(g)+" כולל מע״מ",n+(n===1?" הזמנה":" הזמנות")], monthCount:n=>n+(n===1?" הזמנה":" הזמנות")+" החודש", vatLbl:"מע״מ 18%", grandLbl:"סה״כ כולל מע״מ", hist:"היסטוריה", histBack:"→ חזרה", histTitle:n=>"היסטוריית הזמנות · "+n, histEmpty:"עוד לא נשלחו הזמנות לספק הזה.", histSwipe:"להסרת הזמנה – החלק אותה ימינה", histDelQ:"למחוק את ההזמנה הזו מההיסטוריה?", pinPh:"קוד", histCount:n=>n+" מוצרים", noteWord:"הערה: ", missRow:"לא סומן – רשום כמות (גם 0)", notMarked:n=>(n===1?"מוצר אחד לא סומן":n+" מוצרים לא סומנו")+". סמן הכול לפני השליחה.", lblLeft:"נשאר במלאי ", lblQty:"כמות להזמנה ", locale:"he-IL", dir:"rtl"},
   fr:{back:"← Fournisseurs", edit:"Modifier", editDone:"Terminer", clear:"Effacer la commande", clearQ:"Effacer toute la commande ?", clearYes:"Oui, effacer", clearNo:"Annuler", cleared:"Commande effacée",
       cols:["Produit","Objectif","Reste","À commander"], empty:"Aucun produit pour ce fournisseur.",
       noteLabel:"Note pour le fournisseur (facultatif)", notePh:"Ex. : livrer avant 7h00", preview:"Aperçu de la commande", send:"Envoyer la commande",
@@ -1122,7 +1130,7 @@ const T = {
       preparing:"Préparation de la commande…", cancelled:"Envoi annulé", busy:"Une fenêtre est déjà ouverte, réessayez dans un instant", fail:"Impossible de préparer la commande. Réessayez.",
       noLib:"Impossible de charger l’outil PDF. Rechargez la page.", noDl:"L’envoi de fichiers n’est pas disponible ici. Rouvrez la page.",
       ready:"Commande prête – appuyez pour envoyer", tapAgain:"Appuyez encore pour ouvrir le partage", shareFail:"Partage impossible. Réessayez.",
-      lblTarget:"Objectif ", noPrice:"Prix manquant", del:"Suppr.", dlgDelQ:"Supprimer ce produit ?", dlgHideQ:"Masquer ce produit ?", dlgDelYes:"Oui, supprimer", dlgHideYes:"Oui, masquer", dlgNo:"Annuler", hide:"Masquer", show:"Afficher", actsCol:"Actions", deleted:n=>"Produit « "+n+" » supprimé", nameLbl:"Nom du produit", nameReq:"Donnez un nom au nouveau produit", addProd:"+ Ajouter un produit", newProd:"Nouveau produit", updPrice:"Modifier le prix", priceLbl:"Prix ₪", editFinish:"Terminer la modification", pinQ:"Entrez le code", pinWrong:"Code incorrect, réessayez", pinNo:"Annuler", oaTitle:"Dépassement par rapport à la commande précédente :", monthLine:(m,v)=>"Après cette commande, total de "+m+" : "+money(v), monthUp:(m,v,d)=>"Plus que "+m+" ("+money(v)+") de "+money(d), monthDown:(m,v,d)=>"Moins que "+m+" ("+money(v)+") de "+money(d), monthSame:m=>"Identique à "+m, monthNone:m=>"Pas encore de données pour "+m, gaTitle:"Bravo ! Économie par rapport à la commande précédente :", oaTitleU:"Plus que la commande précédente :", gaTitleU:"Bravo ! Moins que la commande précédente :", unitsN:n=>n+" unités", oaDetailU:(p,n)=>"Précédente : "+p+" u.  ·  Actuelle : "+n+" u.", gaYes:"Envoyer la commande", gaNo:"Retour", oaAmount:d=>money(d), oaDetail:(prev,now)=>"Précédente : "+money(prev)+"  ·  Actuelle : "+money(now)+"  (HT)", oaYes:"Confirmer et envoyer", oaNo:"Annuler", oaCancelled:"Envoi annulé – vous pouvez corriger les quantités", smart:"Commande intelligente", smartArm:"Appuyez encore pour remplir", smartFull:"Pas encore d’historique – commande complète selon les objectifs. Vérifiez avant l’envoi.", smartDone:n=>"Rempli selon la moyenne des "+n+" dernières commandes. Vérifiez avant l’envoi.", totalLbl:"Total commande · HT", perUnit:"/u", noPriceN:n=>n+" produit(s) sans prix – non inclus", search:"Chercher", notFinal:"Total provisoire · HT", notFinalShort:"provisoire", noPricesShort:"sans prix", noPricesAll:"Pas de prix pour ce fournisseur – pas de total", histTotal:"Total HT", monthSoFar:(n,t,g)=>["Total à ce jour : "+money(t)+" HT","TTC : "+money(g)+"  ·  "+n+" commande(s)"], monthCount:n=>n+" commande(s)", vatLbl:"TVA 18 %", grandLbl:"Total TTC", hist:"Historique", histBack:"← Retour", histTitle:n=>"Historique des commandes · "+n, histEmpty:"Aucune commande envoyée pour ce fournisseur.", histSwipe:"Pour supprimer une commande, glissez-la vers la gauche", histDelQ:"Supprimer cette commande de l’historique ?", pinPh:"Code", histCount:n=>n+" produits", noteWord:"Note : ", missRow:"Non renseigné – saisissez une quantité (même 0)", notMarked:n=>(n===1?"1 produit non renseigné":n+" produits non renseignés")+". Complétez tout avant l’envoi.", lblLeft:"Reste en stock ", lblQty:"Quantité à commander ", locale:"fr-FR", dir:"ltr"},
+      lblTarget:"Objectif ", noPrice:"Prix manquant", del:"Suppr.", dlgDelQ:"Supprimer ce produit ?", dlgHideQ:"Masquer ce produit ?", dlgDelYes:"Oui, supprimer", dlgHideYes:"Oui, masquer", dlgNo:"Annuler", hide:"Masquer", show:"Afficher", actsCol:"Actions", deleted:n=>"Produit « "+n+" » supprimé", nameLbl:"Nom du produit", nameReq:"Donnez un nom au nouveau produit", addProd:"+ Ajouter un produit", newProd:"Nouveau produit", updPrice:"Modifier le prix", priceLbl:"Prix ₪", editFinish:"Terminer la modification", pinQ:"Entrez le code", pinWrong:"Code incorrect, réessayez", pinNo:"Annuler", oaTitle:"Dépassement par rapport à la commande précédente :", monthLine:(m,v)=>"Après cette commande, total de "+m+" : "+money(v), monthUp:(m,v,d)=>"Plus que "+m+" ("+money(v)+") de "+money(d), monthDown:(m,v,d)=>"Moins que "+m+" ("+money(v)+") de "+money(d), monthSame:m=>"Identique à "+m, monthNone:m=>"Pas encore de données pour "+m, gaTitle:"Bravo ! Économie par rapport à la commande précédente :", oaTitleU:"Plus que la commande précédente :", gaTitleU:"Bravo ! Moins que la commande précédente :", unitsN:n=>n+" unités", oaDetailU:(p,n)=>"Précédente : "+p+" u.  ·  Actuelle : "+n+" u.", gaYes:"Envoyer la commande", gaNo:"Retour", oaAmount:d=>money(d), oaDetail:(prev,now)=>"Précédente : "+money(prev)+"  ·  Actuelle : "+money(now)+"  (HT)", oaYes:"Confirmer et envoyer", oaNo:"Annuler", oaCancelled:"Envoi annulé – vous pouvez corriger les quantités", smart:"Commande intelligente", smartArm:"Appuyez encore pour remplir", smartFull:"Pas encore d’historique – commande complète selon les objectifs. Vérifiez avant l’envoi.", smartDone:n=>"Rempli selon la moyenne des "+n+" dernières commandes. Vérifiez avant l’envoi.", totalLbl:"Total commande · HT", perUnit:"/u", noPriceN:n=>n+" produit(s) sans prix – non inclus", search:"Chercher", notFinal:"Total provisoire · HT", notFinalShort:"provisoire", noPricesShort:"sans prix", noPricesAll:"Pas de prix pour ce fournisseur – pas de total", histTotal:"Total HT", monthSoFar:(n,t,g)=>["Total à ce jour : "+money(g)+" TTC",n+" commande(s)"], monthCount:n=>n+" commande(s)", vatLbl:"TVA 18 %", grandLbl:"Total TTC", hist:"Historique", histBack:"← Retour", histTitle:n=>"Historique des commandes · "+n, histEmpty:"Aucune commande envoyée pour ce fournisseur.", histSwipe:"Pour supprimer une commande, glissez-la vers la gauche", histDelQ:"Supprimer cette commande de l’historique ?", pinPh:"Code", histCount:n=>n+" produits", noteWord:"Note : ", missRow:"Non renseigné – saisissez une quantité (même 0)", notMarked:n=>(n===1?"1 produit non renseigné":n+" produits non renseignés")+". Complétez tout avant l’envoi.", lblLeft:"Reste en stock ", lblQty:"Quantité à commander ", locale:"fr-FR", dir:"ltr"},
   ti:{back:"← ኩሎም ኣቕረብቲ", edit:"ምእራም", editDone:"ወድእ", clear:"ትእዛዝ ኣጽሪ", clearQ:"ነቲ ትእዛዝ ከተጽርዮ ርግጸኛ ዲኻ?", clearYes:"እወ፡ ኣጽሪ", clearNo:"ሰርዝ", cleared:"ትእዛዝ ተጸርዩ",
       cols:["ፍርያት","ዕላማ","ዝተረፈ","ዝእዘዝ"], empty:"ንዚ ኣቕራቢ ገና ፍርያት የለን።",
       noteLabel:"መዘኻኸሪ ንኣቕራቢ (ግዴታ ኣይኮነን)", notePh:"ንኣብነት፡ ቅድሚ 7:00 ኣምጽእ", preview:"ትእዛዝ ርአ", send:"ትእዛዝ ስደድ",
@@ -1132,7 +1140,7 @@ const T = {
       preparing:"ትእዛዝ ይዳሎ ኣሎ…", cancelled:"ምስዳድ ተሰሪዙ", busy:"መስኮት ክፉት እዩ፡ ድሕሪ ቁሩብ ደጊምካ ፈትን", fail:"ትእዛዝ ክዳሎ ኣይከኣለን። ደጊምካ ፈትን።",
       noLib:"PDF ክጽዓን ኣይከኣለን። ገጹ ኣሐድስ።", noDl:"ፋይል ምስዳድ ኣብዚ ኣይከኣልን። ገጹ ደጊምካ ክፈቶ።",
       ready:"ትእዛዝ ድሉው እዩ – ንምስዳድ ጠውቕ", tapAgain:"ንምክፋት ደጊምካ ጠውቕ", shareFail:"ምክፋል ኣይከኣለን። ደጊምካ ፈትን።",
-      lblTarget:"ዕላማ ", noPrice:"ዋጋ የለን", del:"ደምስስ", dlgDelQ:"ነዚ ፍርያት ክትድምስሶ ርግጸኛ ዲኻ?", dlgHideQ:"ነዚ ፍርያት ክትሓብኦ ርግጸኛ ዲኻ?", dlgDelYes:"እወ፡ ደምስስ", dlgHideYes:"እወ፡ ሕባእ", dlgNo:"ሰርዝ", hide:"ሕባእ", show:"ኣርኢ", actsCol:"ተግባራት", deleted:n=>"\""+n+"\" ተደምሲሱ", nameLbl:"ስም ፍርያት", nameReq:"ንሓድሽ ፍርያት ስም ሃቦ", addProd:"+ ፍርያት ወስኽ", newProd:"ሓድሽ ፍርያት", updPrice:"ዋጋ ኣሐድስ", priceLbl:"ዋጋ ₪", editFinish:"ምእራም ወድእ", pinQ:"ኮድ ኣእቱ", pinWrong:"ጌጋ ኮድ፡ ደጊምካ ፈትን", pinNo:"ሰርዝ", oaTitle:"ካብ ዝሓለፈ ትእዛዝ ዝበዝሐ:", monthLine:(m,v)=>"ድሕሪ እዚ ትእዛዝ፡ ጠቕላላ "+m+": "+money(v), monthUp:(m,v,d)=>"ካብ "+m+" ("+money(v)+") ብ "+money(d)+" ይበዝሕ", monthDown:(m,v,d)=>"ካብ "+m+" ("+money(v)+") ብ "+money(d)+" ይውሕድ", monthSame:m=>"ምስ "+m+" ማዕረ", monthNone:m=>"ንወርሒ "+m+" ገና ሓበሬታ የለን", gaTitle:"ጽቡቕ! ካብ ዝሓለፈ ትእዛዝ ዝወሓደ:", oaTitleU:"ካብ ዝሓለፈ ትእዛዝ ዝበዝሐ:", gaTitleU:"ጽቡቕ! ካብ ዝሓለፈ ትእዛዝ ዝወሓደ:", unitsN:n=>n+" ኣሃዱታት", oaDetailU:(p,n)=>"ዝሓለፈ: "+p+"  ·  ሕጂ: "+n, gaYes:"ትእዛዝ ስደድ", gaNo:"ተመለስ", oaAmount:d=>money(d), oaDetail:(prev,now)=>"ዝሓለፈ: "+money(prev)+"  ·  ሕጂ: "+money(now)+"  (ብዘይ ታክስ)", oaYes:"ኣረጋግጽን ስደድን", oaNo:"ሰርዝ", oaCancelled:"ምስዳድ ተሰሪዙ – ብዝሒ ከተስተኻኽል ትኽእል", smart:"ብልሂ ትእዛዝ", smartArm:"ንምምላእ ደጊምካ ጠውቕ", smartFull:"ገና ታሪኽ የለን – ብመሰረት ዕላማ ምሉእ ትእዛዝ ተመሊኡ። ቅድሚ ምስዳድ ርአን ኣስተኻኽልን።", smartDone:n=>"ብማእከላይ ናይ "+n+" ዝሓለፉ ትእዛዛት ተመሊኡ። ቅድሚ ምስዳድ ርአ።", totalLbl:"ጠቕላላ ትእዛዝ · ብዘይ ታክስ", perUnit:"/ሓደ", noPriceN:n=>n+" ፍርያት ዋጋ የብሎምን – ኣብ ድምር ኣይኣተዉን", search:"ድለ", notFinal:"ዘይወዳእ ድምር · ብዘይ ታክስ", notFinalShort:"ዘይወዳእ", noPricesShort:"ዋጋ የለን", noPricesAll:"ንዚ ኣቕራቢ ዋጋ የለን – ድምር የለን", histTotal:"ጠቕላላ ብዘይ ታክስ", monthSoFar:(n,t,g)=>["ክሳብ ሕጂ: "+money(t)+" ብዘይ ታክስ","ምስ ታክስ: "+money(g)+"  ·  "+n+" ትእዛዛት"], monthCount:n=>n+" ትእዛዛት", vatLbl:"ታክስ 18%", grandLbl:"ጠቕላላ ምስ ታክስ", hist:"ታሪኽ", histBack:"← ተመለስ", histTitle:n=>"ታሪኽ ትእዛዛት · "+n, histEmpty:"ንዚ ኣቕራቢ ገና ትእዛዝ ኣይተላእከን።", histSwipe:"ትእዛዝ ንምድምሳስ – ንጸጋም ሰሓቦ", histDelQ:"ነዚ ትእዛዝ ካብ ታሪኽ ክትድምስሶ ርግጸኛ ዲኻ?", pinPh:"ኮድ", histCount:n=>n+" ፍርያት", noteWord:"መዘኻኸሪ: ", missRow:"ኣይተመልከተን – ብዝሒ ጽሓፍ (0 እውን)", notMarked:n=>n+" ፍርያት ኣይተመልከቱን። ቅድሚ ምስዳድ ኩሉ ምላእ።", lblLeft:"ኣብ መኽዘን ዝተረፈ ", lblQty:"ዝእዘዝ ብዝሒ ", locale:"ti-ER", dir:"ltr"}
+      lblTarget:"ዕላማ ", noPrice:"ዋጋ የለን", del:"ደምስስ", dlgDelQ:"ነዚ ፍርያት ክትድምስሶ ርግጸኛ ዲኻ?", dlgHideQ:"ነዚ ፍርያት ክትሓብኦ ርግጸኛ ዲኻ?", dlgDelYes:"እወ፡ ደምስስ", dlgHideYes:"እወ፡ ሕባእ", dlgNo:"ሰርዝ", hide:"ሕባእ", show:"ኣርኢ", actsCol:"ተግባራት", deleted:n=>"\""+n+"\" ተደምሲሱ", nameLbl:"ስም ፍርያት", nameReq:"ንሓድሽ ፍርያት ስም ሃቦ", addProd:"+ ፍርያት ወስኽ", newProd:"ሓድሽ ፍርያት", updPrice:"ዋጋ ኣሐድስ", priceLbl:"ዋጋ ₪", editFinish:"ምእራም ወድእ", pinQ:"ኮድ ኣእቱ", pinWrong:"ጌጋ ኮድ፡ ደጊምካ ፈትን", pinNo:"ሰርዝ", oaTitle:"ካብ ዝሓለፈ ትእዛዝ ዝበዝሐ:", monthLine:(m,v)=>"ድሕሪ እዚ ትእዛዝ፡ ጠቕላላ "+m+": "+money(v), monthUp:(m,v,d)=>"ካብ "+m+" ("+money(v)+") ብ "+money(d)+" ይበዝሕ", monthDown:(m,v,d)=>"ካብ "+m+" ("+money(v)+") ብ "+money(d)+" ይውሕድ", monthSame:m=>"ምስ "+m+" ማዕረ", monthNone:m=>"ንወርሒ "+m+" ገና ሓበሬታ የለን", gaTitle:"ጽቡቕ! ካብ ዝሓለፈ ትእዛዝ ዝወሓደ:", oaTitleU:"ካብ ዝሓለፈ ትእዛዝ ዝበዝሐ:", gaTitleU:"ጽቡቕ! ካብ ዝሓለፈ ትእዛዝ ዝወሓደ:", unitsN:n=>n+" ኣሃዱታት", oaDetailU:(p,n)=>"ዝሓለፈ: "+p+"  ·  ሕጂ: "+n, gaYes:"ትእዛዝ ስደድ", gaNo:"ተመለስ", oaAmount:d=>money(d), oaDetail:(prev,now)=>"ዝሓለፈ: "+money(prev)+"  ·  ሕጂ: "+money(now)+"  (ብዘይ ታክስ)", oaYes:"ኣረጋግጽን ስደድን", oaNo:"ሰርዝ", oaCancelled:"ምስዳድ ተሰሪዙ – ብዝሒ ከተስተኻኽል ትኽእል", smart:"ብልሂ ትእዛዝ", smartArm:"ንምምላእ ደጊምካ ጠውቕ", smartFull:"ገና ታሪኽ የለን – ብመሰረት ዕላማ ምሉእ ትእዛዝ ተመሊኡ። ቅድሚ ምስዳድ ርአን ኣስተኻኽልን።", smartDone:n=>"ብማእከላይ ናይ "+n+" ዝሓለፉ ትእዛዛት ተመሊኡ። ቅድሚ ምስዳድ ርአ።", totalLbl:"ጠቕላላ ትእዛዝ · ብዘይ ታክስ", perUnit:"/ሓደ", noPriceN:n=>n+" ፍርያት ዋጋ የብሎምን – ኣብ ድምር ኣይኣተዉን", search:"ድለ", notFinal:"ዘይወዳእ ድምር · ብዘይ ታክስ", notFinalShort:"ዘይወዳእ", noPricesShort:"ዋጋ የለን", noPricesAll:"ንዚ ኣቕራቢ ዋጋ የለን – ድምር የለን", histTotal:"ጠቕላላ ብዘይ ታክስ", monthSoFar:(n,t,g)=>["ክሳብ ሕጂ: "+money(g)+" ምስ ታክስ",n+" ትእዛዛት"], monthCount:n=>n+" ትእዛዛት", vatLbl:"ታክስ 18%", grandLbl:"ጠቕላላ ምስ ታክስ", hist:"ታሪኽ", histBack:"← ተመለስ", histTitle:n=>"ታሪኽ ትእዛዛት · "+n, histEmpty:"ንዚ ኣቕራቢ ገና ትእዛዝ ኣይተላእከን።", histSwipe:"ትእዛዝ ንምድምሳስ – ንጸጋም ሰሓቦ", histDelQ:"ነዚ ትእዛዝ ካብ ታሪኽ ክትድምስሶ ርግጸኛ ዲኻ?", pinPh:"ኮድ", histCount:n=>n+" ፍርያት", noteWord:"መዘኻኸሪ: ", missRow:"ኣይተመልከተን – ብዝሒ ጽሓፍ (0 እውን)", notMarked:n=>n+" ፍርያት ኣይተመልከቱን። ቅድሚ ምስዳድ ኩሉ ምላእ።", lblLeft:"ኣብ መኽዘን ዝተረፈ ", lblQty:"ዝእዘዝ ብዝሒ ", locale:"ti-ER", dir:"ltr"}
 };
 let L="he";
 const tr = () => T[L];
@@ -1167,7 +1175,7 @@ const save = (k,v)=>{ const s=JSON.stringify(v); MEM[k]=s; try{localStorage.setI
 // shared between all phones: order history, targets, prices, names, added / hidden / removed products
 var SYNC_DB="https://halechmania-orders-default-rtdb.europe-west1.firebasedatabase.app/shops/halechmania-rishon";
 var OP_RE_S=/^hl_(targets|prices|names|extra|hidden|removed)_/;
-var syncRe=/^hl_(hist|histreset|targets|prices|names|extra|hidden|removed|lock|budget|plmap|shday|shemp)_|^hl_sec$/;
+var syncRe=/^hl_(hist|histreset|targets|prices|names|extra|hidden|removed|lock|budget|plmap)_|^hl_sec$/;
 // a code change made in the Claude link (newest one wins)
 var SEED_SEC=null;
 function syncGet(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
@@ -1264,7 +1272,6 @@ async function syncPull(){
   if(changed) syncRefresh();
 }
 function syncRefresh(){
-  try{ if(window.shiftsSync) window.shiftsSync(); }catch(e){}
   try{
     SUPPLIERS.forEach(s=>{ const ex=syncGet("hl_extra_"+dataKey(s),[]); s.products=s.products.filter(p=>!p.custom || ex.some(x=>x.id===p.id)); });
     if(cur && !document.getElementById("histView").hidden){ showHistory(); return; }
@@ -1393,7 +1400,7 @@ function setBranch(id){
   SUPPLIERS.forEach(s=>{ if(s.base) return; for(let i=s.products.length-1;i>=0;i--) if(s.products[i].custom) s.products.splice(i,1); });
   showHome();
 }
-// one code for everything: branch, settings, history, editing and documents (changed in ⚙)
+// switching branch needs its own code, so nobody switches by mistake
 // ---------- security: the main code can be changed in ⚙ (shared by all phones);
 // Face ID is turned on per phone and is cancelled everywhere when the code changes
 const FID_KEY="hl_faceid"; let fidAvail=false;
@@ -1453,6 +1460,7 @@ document.getElementById("pinSave").addEventListener("click",()=>{
   const a=document.getElementById("pinNew1").value, b=document.getElementById("pinNew2").value;
   if(a.length!==4){ secMsg("הקוד חייב להיות 4 ספרות"); return; }
   if(a!==b){ secMsg("שני הקודים לא זהים – נסה שוב"); document.getElementById("pinNew2").value=""; return; }
+  if(a===BRANCH_PIN){ secMsg("בחר קוד שונה מקוד החלפת הסניף"); return; }
   secWrite(a); document.getElementById("pinForm").hidden=true;
   secMsg("הקוד הוחלף ✓ זיהוי הפנים בוטל בכל הטלפונים");
 });
@@ -1488,6 +1496,7 @@ function lockUI(){
   });
 }
 setInterval(()=>{ if(!document.hidden && !document.getElementById("repView").hidden) lockUI(); },5000);
+const BRANCH_PIN="1111";
 const brPin=document.getElementById("brPin"), brPinIn=document.getElementById("brPinIn");
 let brWant=null;
 document.querySelectorAll(".branch-sw button").forEach(b=>b.addEventListener("click",()=>{
@@ -1495,20 +1504,17 @@ document.querySelectorAll(".branch-sw button").forEach(b=>b.addEventListener("cl
   brWant=b.dataset.b;
   document.getElementById("brPinQ").textContent="הקלד קוד למעבר לסניף "+BRANCHES[brWant].name;
   document.getElementById("brPinErr").textContent=""; brPinIn.value=""; brPin.hidden=false;
-  const lk=lockOn(); brPinIn.disabled=lk; if(lk) document.getElementById("brPinErr").textContent=LOCK_TXT;
-  if(fidOn()) brFid(); else if(!lk) brPinIn.focus();
+  if(fidOn()) brFid(); else brPinIn.focus();
 }));
-function brFid(){ fidCheck().then(ok=>{ if(ok && !brPin.hidden && brWant){ lockOk(); brPinIn.disabled=false; brPin.hidden=true; brPinIn.blur(); const w=brWant; brWant=null; setBranch(w); } else if(!brPin.hidden && !brPinIn.disabled) brPinIn.focus(); }); }
+function brFid(){ fidCheck().then(ok=>{ if(ok && !brPin.hidden && brWant){ brPin.hidden=true; brPinIn.blur(); const w=brWant; brWant=null; setBranch(w); } else if(!brPin.hidden) brPinIn.focus(); }); }
 document.querySelector('.fid-btn[data-fid="br"]').addEventListener("click",brFid);
 document.getElementById("brPinNo").addEventListener("click",()=>{ brPin.hidden=true; brPinIn.blur(); brWant=null; });
 brPinIn.addEventListener("input",()=>{
   brPinIn.value=brPinIn.value.replace(/\D/g,"").slice(0,4);
   if(brPinIn.value.length<4) return;
-  if(lockOn()){ brPinIn.value=""; brPinIn.disabled=true; return; }
-  if(pinIs(brPinIn.value)){ lockOk(); brPin.hidden=true; brPinIn.blur(); const w=brWant; brWant=null; setBranch(w); }
+  if(brPinIn.value===BRANCH_PIN){ brPin.hidden=true; brPinIn.blur(); const w=brWant; brWant=null; setBranch(w); }
   else {
-    const lk=lockFail(), left=lockLeft();
-    document.getElementById("brPinErr").textContent= lk ? LOCK_TXT : "קוד שגוי, נסה שוב"+(lockUse && left<LOCK_MAX ? (left===1?" · נשאר ניסיון אחד":" · נשארו "+left+" ניסיונות") : ""); brPinIn.value=""; if(lk) brPinIn.disabled=true;
+    document.getElementById("brPinErr").textContent="קוד שגוי, נסה שוב"; brPinIn.value="";
     brPin.classList.remove("shake"); void brPin.offsetWidth; brPin.classList.add("shake");
   }
 });
@@ -1517,7 +1523,7 @@ function showHome(){
   // leaving a supplier starts its next order clean
   if(cur) save("hl_day_"+dataKey(cur),{date:todayKey(),vals:{},note:""});
   cur=null; editing=false; pinOk=false; closeKeypad(); L="he"; applyLang();
-  document.getElementById("setView").hidden=true; document.getElementById("shiftView").hidden=true; histFromSet=false;
+  document.getElementById("setView").hidden=true; histFromSet=false;
   supView.hidden=true; bar.hidden=true; homeView.hidden=false; document.getElementById("homeBg").hidden=false; document.body.classList.add("on-home"); document.getElementById("histView").hidden=true; document.getElementById("repView").hidden=true; document.getElementById("docView").hidden=true; document.getElementById("anaView").hidden=true;
   const tiles=document.getElementById("tiles"); tiles.innerHTML="";
   // home order, read in pairs: right column, left column (per branch)
@@ -2083,7 +2089,7 @@ let setPanel="main";
 function showSettings(panel){
   closeKeypad(); setPanel=panel||"main";
   homeView.hidden=true; supView.hidden=true; bar.hidden=true;
-  ["histView","repView","docView","anaView","shiftView"].forEach(id=>{ const el=document.getElementById(id); if(el) el.hidden=true; });
+  ["histView","repView","docView","anaView"].forEach(id=>{ const el=document.getElementById(id); if(el) el.hidden=true; });
   document.getElementById("homeBg").hidden=true; document.body.classList.remove("on-home");
   document.getElementById("setView").hidden=false;
   document.getElementById("setMain").hidden=setPanel!=="main";
@@ -2106,8 +2112,7 @@ function repOpenSup(id){
 document.getElementById("setSecBtn").addEventListener("click",()=>showSettings("sec"));
 document.getElementById("setBack").addEventListener("click",()=>{ if(setPanel!=="main") showSettings("main"); else { pinOk=false; showHome(); } });
 // set when the site file (index.html) is built
-const APP_BUILD="26.12.2026 · 15:48";
-document.getElementById("introVer").textContent = APP_BUILD.startsWith("__") ? "" : "גרסה "+APP_BUILD;
+const APP_BUILD="26.12.2026 · 20:34";
 document.getElementById("appVer").textContent = APP_BUILD.startsWith("__") ? "גרסת תצוגה (קישור Claude)" : "עדכון אחרון של האפליקציה: "+APP_BUILD;
 function repPerUI(){ document.querySelectorAll("#repPer button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===repPeriod?"true":"false"));
   const box=document.getElementById("repRange"); box.hidden=repPeriod!=="custom";
@@ -2177,7 +2182,7 @@ function openSupplier(s){
   document.getElementById("overAsk").hidden=true;
   homeView.hidden=true; supView.hidden=false; bar.hidden=false; document.getElementById("homeBg").hidden=true; document.body.classList.remove("on-home");
   document.getElementById("supName").textContent=s.title||s.name;
-  document.getElementById("date").textContent=new Date().toLocaleDateString(tr().locale,{weekday:"long",day:"numeric",month:"numeric",year:"numeric"});
+  orderDay=""; showOrderDay();
   document.getElementById("editBtn").textContent=tr().edit;
   document.getElementById("note").value=st.day.note||"";
   document.getElementById("previewBox").hidden=true;
@@ -2513,6 +2518,7 @@ async function drawPages(s){
       ctx.fillText(BUSINESS,W-M,y); y+=46;
       ctx.font='400 30px "Assistant", sans-serif';
       ctx.fillText(branch().pdf,W-M,y); y+=34;
+      { const od=orderDayDate(); if(od){ y+=16; ctx.fillStyle=green; ctx.font='700 32px "Assistant", sans-serif'; ctx.fillText("הזמנה ליום "+od.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"numeric",year:"numeric"}),W-M,y); y+=30; } }
       ctx.fillStyle=green; ctx.fillRect(M,y,W-2*M,4); y+=60;
     } else {
       ctx.fillStyle=grey; ctx.font='400 28px "Assistant", sans-serif';
@@ -2557,10 +2563,26 @@ async function drawPages(s){
   return out;
 }
 
+// ---------- the day of the order: today, or another day picked by tapping the date
+let orderDay=""; // "yyyy-mm-dd" when not today
+const ODT={he:"הזמנה ל",fr:"Commande pour ",ti:"ትእዛዝ ን"};
+function orderDayDate(){ if(!orderDay) return null; const [y,m,d]=orderDay.split("-").map(Number); return new Date(y,m-1,d); }
+function showOrderDay(){
+  const od=orderDayDate(), td=new Date(), same=!od || od.toDateString()===td.toDateString();
+  if(same) orderDay="";
+  const t=(same?td:od).toLocaleDateString(tr().locale,{weekday:"long",day:"numeric",month:"numeric",year:"numeric"});
+  document.getElementById("date").textContent = same ? t : (ODT[String(tr().locale).slice(0,2)]||ODT.he)+t;
+  document.getElementById("dateWrap").classList.toggle("other",!same);
+  const i=document.getElementById("orderDay"); const iso=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+  i.value=iso(same?td:od);
+}
+document.getElementById("orderDay").addEventListener("change",e=>{ orderDay=e.target.value||""; showOrderDay(); });
+// the time saved with the order: the picked day, at the time it is sent
+function orderTs(){ const od=orderDayDate(); if(!od) return Date.now(); const n=new Date(); od.setHours(n.getHours(),n.getMinutes(),n.getSeconds(),n.getMilliseconds()); return od.getTime(); }
 // ---------- order history (kept on this phone, newest first)
 let lastSnap=null;
 function snapshotOrder(s){
-  return {ts:Date.now(), items:linesOf(s,st).map(x=>({id:x.p.id,name:x.p.name,q:x.o,price:x.p.price??null})), total:hasPrices(s)?totalOf(s).sum:null, note:(st.day.note||"").trim()};
+  return {ts:orderTs(), items:linesOf(s,st).map(x=>({id:x.p.id,name:x.p.name,q:x.o,price:x.p.price??null})), total:hasPrices(s)?totalOf(s).sum:null, note:(st.day.note||"").trim()};
 }
 function recordOrder(s,snap){
   if(!snap) return;
@@ -2600,9 +2622,16 @@ function showHistory(){
     const d=document.createElement("details");
     const sm=document.createElement("summary");
     const w=document.createElement("span"); w.className="when";
-    w.textContent=new Date(o.ts).toLocaleString(tr().locale,{weekday:"short",day:"numeric",month:"numeric",year:"2-digit",hour:"2-digit",minute:"2-digit"});
+    // tapping the date opens the calendar at once; picking a day moves the order to it
+    { const od=new Date(o.ts), tx=document.createElement("span"), di=document.createElement("input");
+      tx.textContent=od.toLocaleDateString(tr().locale,{weekday:"short",day:"numeric",month:"numeric",year:"numeric"})+", "+od.toLocaleTimeString(tr().locale,{hour:"2-digit",minute:"2-digit"});
+      di.type="date"; di.value=isoDay(o.ts); di.setAttribute("aria-label",mvT().btn+" · "+tx.textContent);
+      di.addEventListener("click",ev=>{ ev.stopPropagation(); try{ di.showPicker&&di.showPicker(); }catch(e){} });
+      di.addEventListener("change",()=>{ if(di.value && di.value!==isoDay(o.ts)) askMoveSure(o,di.value,()=>{ di.value=isoDay(o.ts); }); });
+      w.append(tx,di); }
     const n=document.createElement("span"); n.className="n"; const part=partialOf(o);
-    n.textContent = part ? tr().notFinalShort : tr().histCount(o.items.length)+(o.total!=null?" · "+money(o.total):" · "+tr().noPricesShort);
+    if(part) n.textContent=tr().notFinalShort;
+    else { n.textContent=tr().histCount(o.items.length)+" · "; const mv=document.createElement("span"); mv.style.whiteSpace="nowrap"; mv.textContent= o.total!=null ? money(Math.round(o.total*(1+VAT)*100)/100) : tr().noPricesShort; n.appendChild(mv); }
     if(part||o.total==null) n.classList.add("partial");
     const c=document.createElement("span"); c.className="chev"; c.textContent="▾";
     sm.append(w,n,c); d.appendChild(sm);
@@ -2629,6 +2658,7 @@ function showHistory(){
       });
     }
     if(o.note){ const nt=document.createElement("div"); nt.className="hnote"; nt.textContent=tr().noteWord+o.note; d.appendChild(nt); }
+    if(o.sent){ const sn=document.createElement("div"); sn.className="hsent"; sn.textContent=mvT().sent+new Date(o.sent).toLocaleString(tr().locale,{weekday:"short",day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"}); d.appendChild(sn); }
     box.appendChild(histRow(d,o));
   });
   if(h.length){ const hint=document.createElement("div"); hint.className="hhint"; hint.textContent=tr().histSwipe; box.prepend(hint); }
@@ -2689,7 +2719,7 @@ function askDlg(kind,p,action){
   dlgAction=action; document.getElementById("dlg").hidden=false;
   document.getElementById("dlgNo").focus();
 }
-function closeDlg(){ dlgPin.disabled=false; document.querySelector('.fid-btn[data-fid="dlg"]').hidden=true; document.getElementById("dlg").hidden=true; dlgAction=null; dlgPin.hidden=true; dlgPin.value=""; document.getElementById("dlgErr").textContent=""; }
+function closeDlg(){ dlgUndo=null; document.getElementById("dlgDateBox").hidden=true; dlgPin.disabled=false; document.querySelector('.fid-btn[data-fid="dlg"]').hidden=true; document.getElementById("dlg").hidden=true; dlgAction=null; dlgPin.hidden=true; dlgPin.value=""; document.getElementById("dlgErr").textContent=""; }
 // ---------- delete one order from the history: swipe it, tap "מחק", enter the code
 const dlgPin=document.getElementById("dlgPin");
 dlgPin.addEventListener("input",()=>{ dlgPin.value=dlgPin.value.replace(/\D/g,"").slice(0,4); document.getElementById("dlgErr").textContent=""; });
@@ -2721,6 +2751,56 @@ function askDelOrder(o){
 }
 function dlgFid(){ fidCheck().then(ok=>{ if(ok && dlgAction && !dlgPin.hidden){ lockOk(); dlgPin.disabled=false; dlgPin.dataset.face="1"; document.getElementById("dlgYes").click(); dlgPin.dataset.face=""; } else if(!dlgPin.hidden) dlgPin.focus(); }); }
 document.querySelector('.fid-btn[data-fid="dlg"]').addEventListener("click",dlgFid);
+// ---------- change the date of an order (when it actually arrived on another day): tap the date, pick the day
+const MV={he:{btn:"שינוי תאריך",q:"לאיזה יום להעביר את ההזמנה?",sure:"בטוח להעביר את ההזמנה לתאריך הזה?",yes:"כן, העבר",sent:"נשלחה ב־"},fr:{btn:"Changer la date",q:"Déplacer la commande à quel jour ?",sure:"Déplacer la commande à cette date ?",yes:"Oui, déplacer",sent:"Envoyée le "}};
+const mvT=()=>MV[String(tr().locale).slice(0,2)]||MV.he;
+const isoDay=ts=>{ const d=new Date(ts); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+// the picked day written as 17.12.2026 (the phone's own date field shows it in its own way)
+function dlgDateShow(){ const v=document.getElementById("dlgDate").value, t=document.getElementById("dlgDateTxt"); if(!v){ t.textContent=""; return; } const [y,m,d]=v.split("-").map(Number); t.textContent="📅 "+d+"."+String(m).padStart(2,"0")+"."+y; }
+document.getElementById("dlgDate").addEventListener("input",dlgDateShow); document.getElementById("dlgDate").addEventListener("change",dlgDateShow);
+// ask before moving an order to the picked day
+function askMoveSure(o,iso,undo){
+  const x=tr(), box=document.querySelector("#dlg .dlg"); box.className="dlg move";
+  const [y,m,d]=iso.split("-").map(Number), to=new Date(y,m-1,d), from=new Date(o.ts);
+  const f=dt=>dt.toLocaleDateString(x.locale,{weekday:"long",day:"numeric",month:"numeric",year:"numeric"});
+  document.getElementById("dlgQ").textContent=mvT().sure;
+  document.getElementById("dlgName").textContent=f(from)+"  ←  "+f(to);
+  document.getElementById("dlgYes").textContent=mvT().yes;
+  document.getElementById("dlgNo").textContent=x.dlgNo;
+  document.getElementById("dlg").setAttribute("dir",x.dir);
+  dlgPin.value=""; dlgPin.hidden=true; document.getElementById("dlgErr").textContent="";
+  document.querySelector('.fid-btn[data-fid="dlg"]').hidden=true;
+  dlgAction=()=>moveOrder(o,iso); dlgUndo=undo;
+  document.getElementById("dlg").hidden=false;
+}
+let dlgUndo=null;
+function askMoveOrder(o){
+  const x=tr(), box=document.querySelector("#dlg .dlg"); box.className="dlg move";
+  document.getElementById("dlgQ").textContent=mvT().q;
+  const dt=new Date(o.ts);
+  document.getElementById("dlgName").textContent=dt.toLocaleDateString(x.locale,{weekday:"long",day:"numeric",month:"numeric",year:"numeric"})+(o.total!=null?" · "+money(Math.round(o.total*(1+VAT)*100)/100):"");
+  const di=document.getElementById("dlgDate"); di.value=isoDay(o.ts); di.max=isoDay(Date.now()+30*864e5); dlgDateShow(); document.getElementById("dlgDateBox").hidden=false;
+  document.getElementById("dlgYes").textContent=mvT().yes;
+  document.getElementById("dlgNo").textContent=x.dlgNo;
+  document.getElementById("dlg").setAttribute("dir",x.dir);
+  dlgPin.value=""; dlgPin.hidden=true; document.getElementById("dlgErr").textContent=""; // no code needed to change the date
+  dlgAction=()=>moveOrder(o,di.value);
+  document.getElementById("dlg").hidden=false;
+  document.querySelector('.fid-btn[data-fid="dlg"]').hidden=true;
+}
+// the order moves to the new day at the same hour; the old one is marked deleted so no phone brings it back
+function moveOrder(o,iso){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||"")) return;
+  const [y,m,d]=iso.split("-").map(Number), old=new Date(o.ts);
+  let nts=new Date(y,m-1,d,old.getHours(),old.getMinutes(),old.getSeconds(),old.getMilliseconds()).getTime();
+  if(nts===o.ts) return;
+  const k=dataKey(cur), list=load("hl_hist_"+k,[]), t=load("hl_histdel_"+k,[]);
+  while(list.some(x=>x.ts===nts) || t.includes(nts)) nts++;
+  if(!t.includes(o.ts)){ t.push(o.ts); save("hl_histdel_"+k,t); }
+  const no=Object.assign({},o,{ts:nts, sent:o.sent||o.ts});
+  save("hl_hist_"+k, list.filter(x=>x.ts!==o.ts).concat([no]).sort((a,b)=>b.ts-a.ts));
+  showHistory();
+}
 function deleteOrder(o){
   const k=dataKey(cur), t=load("hl_histdel_"+k,[]);
   if(!t.includes(o.ts)){ t.push(o.ts); save("hl_histdel_"+k,t); }
@@ -2758,7 +2838,7 @@ function histRow(d,o){
   return w;
 }
 document.getElementById("dlgYes").addEventListener("click",()=>{ const a=dlgAction; closeDlg(); if(a) a(); });
-document.getElementById("dlgNo").addEventListener("click",closeDlg);
+document.getElementById("dlgNo").addEventListener("click",()=>{ const u=dlgUndo; closeDlg(); if(u) u(); });
 document.getElementById("dlg").addEventListener("click",e=>{ if(e.target.id==="dlg") closeDlg(); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape" && !document.getElementById("dlg").hidden) closeDlg(); });
 // a product added on this phone must get a name before anything else
@@ -3011,312 +3091,6 @@ showHome();
   setInterval(()=>{ if(!document.hidden) checkUpdate(); },60000);
   document.addEventListener("visibilitychange",()=>{ if(!document.hidden) checkUpdate(); });
   window.addEventListener("pageshow",e=>{ if(e.persisted) checkUpdate(); });
-})();
-</script>
-
-<template id="shiftTpl"><style>
-:host{display:block;--card:light-dark(#f7f5ef,#1c322a);--line:light-dark(#8f8a7a,#55705f);--deep:#1c322a;--on:#f7f5ef;--red:light-dark(#b3341a,#ff8d6f);--pick:light-dark(#1c322a,#e0dacb);--pickink:light-dark(#f7f5ef,#1c322a)}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-:host{background:var(--bg);color:var(--ink);font:16px/1.45 Assistant,Arial,sans-serif;padding-bottom:30px}h1,h2,.h{font-family:"Secular One",Assistant,Arial,sans-serif}
-h1,h2,p{margin:0}h1{font-size:clamp(28px,6vw,42px);font-weight:800;line-height:1.05}h2{font-size:24px;font-weight:800}
-.in{max-width:1000px;margin:auto;padding:18px 16px}
-button,input,textarea{font:inherit;color:inherit}
-button{min-height:46px;padding:8px 16px;border:1.5px solid var(--ink);background:none;border-radius:10px;font-weight:500;cursor:pointer}
-button.main{background:var(--pick);color:var(--pickink);border-color:var(--pick);font-weight:700}button:disabled{opacity:.45}
-input:not([type=checkbox]),textarea{width:100%;min-height:46px;font-size:16px;padding:9px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-header{background:var(--deep);color:var(--on)}header button{border-color:#6f8a7e}
-header .in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
-header .in>div:nth-child(2){justify-self:start;text-align:center}header .nav{justify-content:center}
-#left{width:92px;height:92px;border-radius:14px;background:#f7f5ef;color:#1c322a;display:grid;place-content:center;text-align:center;font-size:13px;font-weight:500;line-height:1.2}#left b{font-size:40px;font-weight:800;line-height:1}
-#status{margin-top:4px}#status:empty{display:none}.nav{display:flex;align-items:center;gap:6px}.nav b{min-width:112px;text-align:center;font-size:17px}.nav button{width:48px;padding:0;font-size:22px}
-.top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-bottom:-6px}.top button{border:0;padding:0;font-weight:800}.top span{font-size:15px;font-weight:700}
-input:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:0}
-header.st .in>div:nth-child(2){text-align:start}header.st #status{font-size:16px;opacity:.85}
-#people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#people button{min-height:84px;border:0;border-radius:14px;background:#1c322a;color:#e9e6df;font:400 21px/1.2 "Secular One",Assistant,Arial;overflow-wrap:anywhere}
-#people .new{background:none;border:2px dashed var(--ink);color:var(--ink);display:grid;place-content:center;justify-items:center;font-size:16px}#people .new b{font-size:30px;line-height:1;font-weight:400}
-</style>
-<header><div class="in">
-  <div class="top"><button id="exit">→ חזרה</button><span id="br"></span></div>
-  <div><h1 id="title">סידור משמרות</h1><p id="status" role="status"></p><div class="nav" style="margin-top:12px"><button id="prev" aria-label="הקודם">→</button><b id="range"></b><button id="next" aria-label="הבא">←</button></div></div>
-  <div id="left" role="status" hidden><b id="ln"></b><span id="lt"></span></div>
-</div></header>
-
-<style>
-#days{display:grid;gap:10px;margin-bottom:16px}
-#days button{border:0;border-radius:0;background:none;text-align:start;font-weight:400}#days button:focus-visible{outline-offset:-4px}
-#days .r{border-radius:12px;overflow:hidden;background:var(--card);display:grid;grid-template-columns:80px minmax(0,1.45fr) minmax(0,1fr);min-height:92px}
-#days .h{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8px 12px;font-size:20px;font-weight:800;line-height:1.2}#days .h small{font-size:14px;font-weight:500}
-#days .s{display:flex;flex-direction:column;justify-content:flex-start;padding:9px 8px;font-size:14px;line-height:1.35;overflow-wrap:anywhere;border-inline-start:1px solid light-dark(#dfdbcf,#3d574c)!important}#days .s b{display:flex;justify-content:space-between;font-size:15px}
-#days .one{grid-column:span 2}
-#days .q{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:6px}#days .ev .q{grid-template-columns:1fr}#days .one .q{grid-template-columns:repeat(3,minmax(0,1fr))}
-#bars{display:grid;gap:14px;margin-top:22px;padding-bottom:10px}
-#bars button{width:100%;min-height:62px;font-size:20px;font-weight:700;border-radius:12px;background:#1c322a;color:#fff;border:2px solid #fffdf2;box-shadow:0 0 16px 2px light-dark(#fffbe0,#e8dfb8a0)}#bars #clear{background:#9c2c15}#bars button:disabled{opacity:.6;box-shadow:none}
-#days i{font-style:normal;height:28px;line-height:28px;padding:0 3px;border-radius:6px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:light-dark(#dfdbcf,#35544a)}#days .ev i{background:#35544a}
-#days i.o,#days .ev i.o{background:none;border:1.5px dashed light-dark(#a9a495,#6f8a7e)}#days .ev i.o{border-color:#6f8a7e}#days i.o::before{content:'+';display:block;line-height:24px;font-size:20px;font-weight:500}
-#days .ev{background:var(--deep);color:var(--on)}
-@media(min-width:700px){#days .r{grid-template-columns:150px minmax(0,1fr) minmax(0,1fr)}#days .s{font-size:16px;padding:12px 16px}}
-</style>
-<main class="in" id="v-home">
-  <div id="days"></div>
-  <div id="bars"><button id="gopre" disabled>תצוגה מקדימה</button><button id="pdf" disabled>ייצא ל-<bdi>PDF</bdi></button><button id="gostaff">עובדים</button><button id="goai">מילוי AI</button><button id="clear" disabled>ניקוי משמרות</button></div>
-</main>
-
-<style>
-#sheet{display:block;width:100%;padding:0;border:0;border-radius:6px;overflow:auto;background:#fff;margin:16px 0 8px;cursor:zoom-in;box-shadow:0 3px 14px #0005;text-align:start}#sheet img{display:block;width:100%}
-#sheet[aria-pressed=true]{cursor:zoom-out}#sheet[aria-pressed=true] img{width:1100px;max-width:none}
-#v-preview .big{width:100%;min-height:58px;font-size:20px;margin-top:12px;font-weight:700}
-</style>
-<main class="in" id="v-preview" hidden>
-  <button class="back">חזרה לכל הימים</button>
-  <div id="sheet" role="button" tabindex="0" aria-pressed="false" aria-label="הגדלה והקטנה של הדף"><img id="shot" alt="תצוגה מקדימה של טבלת המשמרות"></div>
-  <p id="zoomt">לחץ על הדף כדי להגדיל</p>
-  <button class="big" id="pdf2" disabled>ייצא ל-<bdi>PDF</bdi></button>
-  <button class="big back main">סיום</button>
-</main>
-
-<main class="in" id="v-ai" hidden>
-  <button class="back">חזרה לכל הימים</button>
-  <style>
-#ai{background:var(--card);border-radius:12px;padding:16px;margin-top:16px;display:grid;gap:10px}#ai p{font-size:15px;white-space:pre-line}#ai textarea{background:var(--bg);resize:vertical}
-  </style>
-  <section id="ai">
-    <label for="ait">כתוב שם, ימים ומשמרת. אפשר כמה עובדים, כל אחד בשורה חדשה.</label>
-    <textarea id="ait" rows="4" maxlength="3000"></textarea>
-    <button class="main" id="aigo" disabled>מלא בטבלה</button>
-    <p id="aiout" role="status" hidden></p>
-    <button id="undo" hidden>בטל מילוי</button>
-  </section>
-  <button class="back main" id="aidone" style="width:100%;min-height:58px;font-size:20px;margin-top:16px">סיום</button>
-</main>
-
-<style>
-#two{display:grid;gap:22px;margin:16px 0}
-.sh{border-radius:14px;padding:14px 16px;background:var(--card);display:flex;align-items:center;justify-content:space-between;gap:12px}
-.sh.e{background:var(--deep);color:var(--on)}.sh h2{font-size:28px;line-height:1.1}.sh b{font-size:18px}
-.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px;align-content:start}
-.names button{min-height:52px;text-align:start;display:flex;justify-content:space-between;align-items:center;gap:6px;border-color:var(--line);background:var(--card);padding:8px 12px;overflow-wrap:anywhere}
-.names button[aria-pressed=true]{background:var(--pick);color:var(--pickink);border-color:var(--pick);font-weight:700}
-.names small{font-size:13px;font-weight:400}.names svg{width:20px;flex:none}
-</style>
-<main class="in" id="v-day" hidden>
-  <button class="back">חזרה לכל הימים</button>
-  <div id="two"></div>
-  <button class="back main" id="done" style="width:100%;min-height:58px;font-size:20px">סיום</button>
-</main>
-
-<style>
-.g{display:grid;gap:12px}#v-staff label{font-weight:500}
-dialog{border:0;border-radius:16px;padding:20px;width:min(420px,calc(100vw - 24px));max-height:86vh;overflow:auto;background:var(--card);color:var(--ink)}dialog::backdrop{background:#0009}
-fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}legend{font-weight:700;padding:0}fieldset label{display:flex;gap:7px;align-items:center;min-height:44px}input[type=checkbox]{width:22px;height:22px;accent-color:#1c322a}
-.danger{color:var(--red);border-color:var(--red)}
-#toast{white-space:pre-line;position:fixed;bottom:18px;left:16px;right:16px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#b3341a;color:#fff;padding:12px 18px;border-radius:12px;font-weight:500}
-</style>
-<main class="in" id="v-staff" hidden>
-  <div id="people"></div>
-</main>
-<dialog id="dlg" aria-label="חלון"></dialog>
-<div id="toast" role="alert" hidden></div>
-
-</template>
-<script>
-// ===== shift schedule (הגדרות › סידור משמרות): per branch, shared between phones like the orders =====
-(()=>{
-const box=document.getElementById('shiftView'),root=box.attachShadow({mode:'open'});
-root.append(document.getElementById('shiftTpl').content.cloneNode(true));
-
-const $=i=>root.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי'],SH=['m','e'];
-const S={m:{name:'בוקר',from:'10:00',to:'18:00',n:4,h:8},e:{name:'ערב',from:'18:00',to:'22:00',n:2,h:4}};
-// Friday is one shift for five, kept under the key 5-m
-const FRI={name:'משמרת אחת',from:'10:00',to:'15:00',n:5,h:5},on=d=>d===5?['m']:SH,I=(d,t)=>d===5?FRI:S[t],time=x=>x.from?x.from+'–'+x.to:'';
-let aiBusy=false,staff={},ready=true,start,undo=null,view='home',day=0,part=''; // part: '' shows the whole day, m or e only that shift
-const pad=n=>String(n).padStart(2,'0'),key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n),dm=d=>d.getDate()+'.'+(d.getMonth()+1);
-const now=new Date();start=plus(now,(now.getDay()>=4?7:0)-now.getDay()); // from Thursday on, show next week
-const clone=o=>JSON.parse(JSON.stringify(o));
-// one record per day and per employee, so two phones can edit different days at once
-const dayKey=(d,s=start)=>'hl_shday_'+branchId+'_'+key(plus(s,d)),empKey=id=>'hl_shemp_'+branchId+'_'+id;
-const allKeys=p=>{const s=new Set(Object.keys(MEM));try{Object.keys(localStorage).forEach(k=>s.add(k))}catch(e){}return [...s].filter(k=>k.startsWith(p))};
-const wk=()=>{const w={slots:{}};for(let d=0;d<6;d++){const v=load(dayKey(d),null)||{};for(const t of on(d))w.slots[d+'-'+t]=(Array.isArray(v[t])?v[t]:[]).map(id=>({id}))}return w};
-const readStaff=()=>{const p='hl_shemp_'+branchId+'_';staff={};allKeys(p).forEach(k=>{const v=load(k,null);if(v&&v.name)staff[k.slice(p.length)]={...v,id:k.slice(p.length)}})};
-const got=(w,k)=>(w.slots[k]||[]).filter(Boolean);
-const active=()=>Object.values(staff).filter(s=>!s.gone).sort((a,b)=>(a.at||0)-(b.at||0));
-const nm=id=>staff[id]?.name||'עובד שהוסר';
-const can=(p,d,t)=>(d===5||p[t]!==false)&&!(p.off||[]).includes(d);
-function tally(w){const r={};for(let d=0;d<6;d++)for(const t of on(d))for(const x of got(w,d+'-'+t)){const p=r[x.id]??={m:0,e:0,h:0};p[t]++;p.h+=I(d,t).h}return r}
-function missing(w){let n=0;for(let d=0;d<6;d++)for(const t of on(d))n+=Math.max(0,I(d,t).n-got(w,d+'-'+t).length);return n}
-
-let tt;function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,4000)}
-const pack=(w,d)=>Object.fromEntries(on(d).map(t=>[t,got(w,d+'-'+t).map(x=>x.id)]));
-function setWeek(w,only){const was=wk();for(let d=0;d<6;d++){if(only&&!only.includes(d))continue;const v=pack(w,d);if(JSON.stringify(v)!==JSON.stringify(pack(was,d)))save(dayKey(d),v)}draw()}
-function saveStaff(p){staff[p.id]=p;save(empKey(p.id),p)}
-
-const V='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M3 11l5 5L17 5"/></svg>';
-function draw(){
-  readStaff();$('br').textContent='סניף '+branch().name;$('exit').hidden=view!=='home'&&view!=='staff';
-  const w=wk(),foc=root.activeElement?.id,miss=missing(w);
-  for(const v of ['home','day','staff','ai','preview'])$('v-'+v).hidden=v!==view;
-  $('title').textContent=view==='day'?'יום '+DAYS[day]+(part&&day<5?', '+S[part].name:''):view==='staff'?'עובדים':view==='ai'?'מילוי AI':view==='preview'?'תצוגה מקדימה':'סידור משמרות';
-  root.querySelector('.nav').hidden=view==='staff';
-  $('range').textContent=view==='day'?dm(plus(start,day)):dm(start)+' – '+dm(plus(start,5));
-  if(ready)$('status').textContent=view==='staff'?(active().length===1?'עובד אחד':active().length+' עובדים'):!active().length?'התחל בהוספת עובדים':'';
-  $('left').hidden=!ready||view==='staff'||!active().length;$('ln').textContent=miss;$('lt').textContent=miss===1?'משמרת נותרה':miss?'משמרות נותרו':'השבוע מלא';
-  $('days').innerHTML=DAYS.map((n,d)=>`<div class="r"><button class="h" id="d${d}" data-d="${d}">${n}<small>${dm(plus(start,d))}</small></button>`+on(d).map(t=>{const a=got(w,d+'-'+t);return `<button id="d${d}${t}" data-d="${d}" data-t="${t}" class="s ${t==='e'?'ev':d===5?'one':''}"><b>${I(d,t).name}<bdi dir="ltr">${a.length}/${I(d,t).n}</bdi></b><span class="q">${Array.from({length:Math.max(a.length,I(d,t).n)},(_,i)=>a[i]?`<i>${esc(nm(a[i].id))}</i>`:'<i class="o"></i>').join('')}</span></button>`}).join('')+'</div>').join('');
-  const P=active();
-  $('two').innerHTML=(part&&day<5?[part]:on(day)).map(t=>{const k=day+'-'+t,o=t==='m'?'e':'m',a=got(w,k).map(x=>x.id),b=day===5?[]:got(w,day+'-'+o).map(x=>x.id),L=[...P,...a.filter(id=>!P.some(p=>p.id===id)).map(id=>({id,name:nm(id)}))];
-    return `<section><div class="sh ${t}"><div><h2>${I(day,t).name}</h2><bdi dir="ltr">${time(I(day,t))}</bdi></div><b>${a.length} מתוך ${I(day,t).n}</b></div><div class="names">${L.map((p,i)=>{const on=a.includes(p.id),why=on?'':b.includes(p.id)?'ב'+S[o].name:!can(p,day,t)?'לא זמין':'';return `<button id="n-${t}${i}" data-t="${t}" data-id="${esc(p.id)}" aria-pressed="${on}"><span>${esc(p.name)}${why?` <small>${why}</small>`:''}</span>${on?V:''}</button>`}).join('')}</div></section>`}).join('')+(P.length?'':'<button class="main" id="goadd" style="grid-column:1/-1">הוסף עובדים</button>');
-  const st=view==='staff';root.querySelector('header').classList.toggle('st',st);
-  $('people').innerHTML=P.map((p,i)=>`<button id="w${i}" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')+'<button class="new" id="new"><b>+</b>עובד חדש</button>';
-  for(const b of ['pdf','pdf2','gopre','aigo','clear'])$(b).disabled=!ready||b==='aigo'&&aiBusy;
-  if(view==='preview'&&ready)$('shot').src=sheet().toDataURL('image/jpeg',.93);
-  $('undo').hidden=!undo||undo.k!==key(start);
-  if(foc&&root.activeElement?.id!==foc)$(foc)?.focus({preventScroll:true});
-}
-const go=h=>{const m=/^day-([1-6])(?:-([me]))?$/.exec(h);view=m?'day':h==='staff'?'staff':h==='fill-ai'?'ai':h==='preview'?'preview':'home';if(m){day=m[1]-1;part=m[2]||''}draw();scrollTo(0,0)};
-$('exit').onclick=()=>view==='staff'?go('days'):showSettings('main');
-root.querySelectorAll('.back').forEach(b=>b.onclick=()=>go('days'));
-$('gostaff').onclick=()=>go('staff');$('gopre').onclick=()=>{zoom(false);go('preview')};$('goai').onclick=()=>{say('');go('fill-ai')};
-$('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b)go('day-'+(+b.dataset.d+1)+(b.dataset.t?'-'+b.dataset.t:''))};
-const step=n=>{if(view!=='day'){start=plus(start,7*n);return draw()}let d=day+n;if(d<0||d>5){start=plus(start,7*n);d=d<0?5:0}go('day-'+(d+1)+(part?'-'+part:''))};
-$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
-$('two').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='goadd')return go('staff');if(!ready)return toast('עוד רגע, הנתונים נטענים');
-  const t=b.dataset.t,id=b.dataset.id,k=day+'-'+t,w=wk();let a=got(w,k);
-  if(a.some(x=>x.id===id))a=a.filter(x=>x.id!==id);else if(a.length>=I(day,t).n)return toast(`${day===5?'ביום שישי':'ב'+S[t].name} אפשר לסמן עד ${I(day,t).n} עובדים. בטל סימון של מישהו קודם`);else a.push({id});
-  w.slots[k]=a;undo=null;setWeek(w)};
-$('undo').onclick=()=>{const u=undo;undo=null;setWeek(u.w,u.days);say('המילוי בוטל.')};
-const newEmp=()=>{show(`<form id="nf" class="g"><h2>עובד חדש</h2><label>שם<input id="nn" maxlength="40" required autocomplete="off" enterkeyhint="done"></label><p id="ne" class="danger" role="alert"></p><div class="row"><button class="main">הוסף</button><button type="button" data-x>ביטול</button></div></form>`);$('nn').focus();
-  $('nf').onsubmit=e=>{e.preventDefault();const name=$('nn').value.trim().replace(/\\s+/g,' ');if(!name)return;if(active().some(p=>p.name===name)){$('ne').textContent='כבר יש עובד בשם הזה';return}
-    saveStaff({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,m:true,e:true,off:[],max:6,at:Date.now()});dlg.close();draw()}};
-
-/* PDF: the week is drawn on a canvas, so the browser lays out the Hebrew, and
-   that picture is wrapped as a one-page A4 landscape PDF. */
-function sheet(){
-  const w=wk(),z=3,W=842,H=595,c=document.createElement('canvas'),x=c.getContext('2d');c.width=W*z;c.height=H*z;x.scale(z,z);
-  const G='#1c322a',F='Assistant,Arial,sans-serif',box=(X,Y,A,B,f)=>{x.fillStyle=f;x.fillRect(X,Y,A,B);x.strokeStyle='#8f8a7a';x.lineWidth=.8;x.strokeRect(X,Y,A,B)};
-  const text=(t,X,Y,size,bold,col,max,dir='rtl',al='center')=>{x.font=`${bold?700:400} ${size}px ${F}`;x.fillStyle=col;x.direction=dir;x.textAlign=al;x.textBaseline='middle';x.fillText(t,X,Y,max)};
-  x.fillStyle='#fff';x.fillRect(0,0,W,H);
-  const M=28,L=96,C=(W-2*M-L)/6,top=62,hd=36;
-  text('הלחמניא – סידור משמרות · '+branch().name,W-M,38,24,1,G,520,'rtl','right');text(dm(start)+' – '+dm(plus(start,5))+'.'+plus(start,5).getFullYear(),M,38,17,1,G,220,'ltr','left');
-  const rows=t=>Math.max(S[t].n,...[0,1,2,3,4].map(d=>got(w,d+'-'+t).length)),nm_=rows('m'),ne=rows('e'),u=Math.min(32,200/(nm_+ne)),hm=nm_*u,he=ne*u,y=top+hd;
-  const R=W-M-L;box(R,top,L,hd,G);text('משמרת',R+L/2,top+hd/2,15,1,'#fff',L-8);
-  box(R,y,L,hm,'#e4e0d5');box(R,y+hm,L,he,'#c7c2b5');
-  [['m',y+hm/2],['e',y+hm+he/2]].forEach(([t,Y])=>{text(S[t].name,R+L/2,Y-12,20,1,G,L-8);text(time(S[t]),R+L/2,Y+12,13,0,G,L-8,'ltr')});
-  DAYS.forEach((n,d)=>{const X=R-C*(d+1);box(X,top,C,hd,G);text(n,X+C/2,top+13,16,1,'#fff',C-8);text(dm(plus(start,d)),X+C/2,top+28,11,0,'#fff',C-8,'ltr');
-    const list=(k,Y,h,un,f,lead)=>{box(X,Y,C,h,f);if(lead)text(lead,X+C/2,Y+11,12,1,G,C-8,'ltr');const o=lead?18:0;got(w,k).forEach((p,i)=>text(nm(p.id),X+C/2,Y+o+un*(i+.5),Math.min(16,un*.62),0,'#111',C-12))};
-    if(d===5){const k='5-m',h=hm+he;list(k,y,h,(h-18)/Math.max(FRI.n,got(w,k).length),'#fff',time(FRI))}
-    else{list(d+'-m',y,hm,u,'#fff');list(d+'-e',y+hm,he,u,'#efece4')}});
-  // below it, the same week by employee, on the same day columns
-  const T=tally(w),ids=[...new Set([...active().map(p=>p.id),...Object.keys(T)])],y2=y+hm+he+36,h2=22,rh=Math.min(29,(H-20-y2-h2)/Math.max(1,ids.length)),fs=Math.min(14,rh*.62);
-  text('משמרות לפי עובד',W-M,y2-15,16,1,G,300,'rtl','right');
-  box(R,y2,L,h2,G);text('עובד',R+L/2,y2+h2/2,13,1,'#fff',L-8);
-  DAYS.forEach((n,d)=>{const X=R-C*(d+1);box(X,y2,C,h2,G);text(n,X+C/2,y2+h2/2,13,1,'#fff',C-8)});
-  ids.forEach((id,i)=>{const Y=y2+h2+rh*i,t=T[id],q=t?t.m+t.e:0;box(R,Y,L,rh,'#e4e0d5');text(nm(id),R+L-8,Y+rh/2,fs,1,G,L-34,'rtl','right');text(String(q),R+8,Y+rh/2,fs,0,G,20,'ltr','left');
-    DAYS.forEach((n,d)=>{const X=R-C*(d+1),a=on(d).filter(t=>got(w,d+'-'+t).some(x=>x.id===id));box(X,Y,C,rh,a.length?'#fff':'#f4f2ec');
-      if(a.length)d===5?text(time(FRI),X+C/2,Y+rh/2,fs-1,0,'#111',C-8,'ltr'):text(a.map(t=>S[t].name).join(' + '),X+C/2,Y+rh/2,fs,0,'#111',C-8)})});
-  return c}
-function toPdf(c){
-  const b=atob(c.toDataURL('image/jpeg',.93).split(',')[1]),img=Uint8Array.from(b,q=>q.charCodeAt(0)),enc=new TextEncoder(),parts=[],off=[];let n=0;
-  const put=v=>{const a=typeof v==='string'?enc.encode(v):v;parts.push(a);n+=a.length},obj=(i,v)=>{off[i]=n;put(i+' 0 obj\n'+v)};
-  const cs='q 842 0 0 595 0 0 cm /I Do Q';
-  put('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>\nendobj\n');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>\nendobj\n');
-  obj(3,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>\nendobj\n');
-  obj(4,`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n`);put(img);put('\nendstream\nendobj\n');
-  obj(5,`<</Length ${cs.length}>>\nstream\n${cs}\nendstream\nendobj\n`);const at=n;
-  put('xref\n0 6\n0000000000 65535 f \n'+[1,2,3,4,5].map(i=>String(off[i]).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${at}\n%%EOF`);
-  return new Blob(parts,{type:'application/pdf'})}
-document.fonts?.load?.('700 20px Assistant','אב1').catch(()=>{});document.fonts?.load?.('400 20px Assistant','אב1').catch(()=>{});
-const zoom=v=>{$('sheet').setAttribute('aria-pressed',v);$('zoomt').textContent=v?'גרור לצדדים כדי לראות הכול. לחיצה נוספת מקטינה':'לחץ על הדף כדי להגדיל';$('sheet').scrollLeft=0};
-$('sheet').onclick=()=>zoom($('sheet').getAttribute('aria-pressed')!=='true');
-$('sheet').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('sheet').click()}};
-document.fonts?.ready?.then(()=>{if(view==='preview')draw()});
-$('pdf').onclick=$('pdf2').onclick=async()=>{
-  try{await deliverFile(toPdf(sheet()),`סידור משמרות ${branch().name} ${dm(start)}-${dm(plus(start,5))}.pdf`)}
-  catch(e){const c=e&&(e.code||e.name);if(c!=='declined'&&c!=='AbortError')toast('הקובץ לא נשמר. נסה שוב')}};
-
-/* Free text to shifts, read on the phone. A line with no name continues the last one.
-   A line with any word that is not understood is left out whole and reported. */
-const DW={'ראשון':0,'שני':1,'שלישי':2,'רביעי':3,'חמישי':4,'שישי':5},DL={'א':0,'ב':1,'ג':2,'ד':3,'ה':4,'ו':5},SW={'בוקר':'m','ערב':'e'};
-const SKIP=new Set(['את','גם','ו','משמרת','במשמרת','משמרות']),DAYW=new Set(['יום','ימים','ביום','בימים','מיום','ליום']),OFF=new Set(['תוריד','הורד','להוריד','הסר','תסיר','מחק','תמחק','בלי']);
-function parse(txt){
-  const P=active(),add=[],remove=[],unclear=[],clean=s=>s.replace(/['"׳״]/g,'').replace(/[-–]/g,' עד ').split(/[\s,.;:+]+/).filter(Boolean);
-  const N=P.map(p=>({id:p.id,w:clean(p.name)})).sort((a,b)=>b.w.length-a.w.length);
-  const word=(o,t)=>{for(const x of [t,t.replace(/^ו/,''),t.replace(/^[בלמה]/,''),t.replace(/^ו[בלמה]/,'')])if(Object.hasOwn(o,x))return o[x]};
-  let who=[];
-  for(const raw of txt.split('\n')){
-    const T=clean(raw);if(!T.length)continue;
-    const out=[],bad=m=>{unclear.push(raw.trim()+(m?' – '+m:''));who=[]};
-    let W=who,fresh=true,days=[],lead=null,off=false,range=false,letters=false,err='';
-    const put=t=>{for(const id of W)for(const d of days)for(const x of d===5?['m']:t?[t]:SH)out.push({id,day:d,shift:x});days=[]};
-    const close=()=>{if(!days.length)return;if(!W.length)err='חסר שם';else if(lead||off||days.every(d=>d===5))put(lead);else err='חסר בוקר או ערב'};
-    for(let i=0;i<T.length&&!err;i++){
-      const t=T[i],hit=N.filter(n=>n.w.every((x,j)=>T[i+j]===x||j===0&&T[i]&&T[i].replace(/^[ולבמ]/,'')===x&&!Object.hasOwn(DW,T[i])));
-      const same=hit.filter(n=>n.w.length===hit[0].w.length),exact=same.filter(n=>n.w[0]===t),h=exact.length?exact:same;
-      if(h.length>1){err='יש יותר מעובד אחד בשם הזה';break}
-      if(h.length){
-        if(days.length||out.length||lead){close();if(err)break;lead=null;W=[h[0].id]}
-        else if(fresh)W=[h[0].id];else W=[...W,h[0].id];
-        fresh=false;letters=false;i+=h[0].w.length-1;continue}
-      if(OFF.has(t)){if(out.length||days.length)err='כתוב הסרה בשורה נפרדת';off=true;continue}
-      if(DAYW.has(t)||DAYW.has(t.replace(/^ו/,''))){letters=true;continue}
-      if(t==='עד'){if(days.length)range=true;else err='לא הבנתי את הימים';continue}
-      if(t==='כל'&&/^ה?שבוע$/.test(T[i+1]||'')){days=[0,1,2,3,4,5];i++;continue}
-      const l=letters?word(DL,t):undefined,d=l??word(DW,t);
-      if(d!==undefined){if(range){const a=days[days.length-1];if(d<=a){err='לא הבנתי את הימים';break}for(let x=a+1;x<=d;x++)days.push(x);range=false}else days.push(d);if(l===undefined)letters=false;continue}
-      letters=false;
-      const s=word(SW,t);
-      if(s){if(lead!==null){close();lead=s}else if(days.length){if(!W.length)err='חסר שם';else put(s)}else lead=s;continue}
-      if(SKIP.has(t))continue;
-      err='לא הבנתי את "'+t+'"'}
-    if(!err&&range)err='לא הבנתי את הימים';
-    if(!err)close();
-    if(!err&&!out.length&&!W.length)err='חסר שם';
-    if(!err&&!out.length&&(lead||off||T.length>1&&fresh))err='חסרים ימים';
-    if(err){bad(err);continue}
-    who=W;(off?remove:add).push(...out)}
-  return {add,remove,unclear}}
-function apply(res){
-  const w=wk(),ok=new Set(active().map(p=>p.id)),full=[],before=clone(w);let put=0,out=0,same=0;
-  const norm=x=>{const d=Number(x?.day),t=d===5?'m':x?.shift;return ok.has(x?.id)&&Number.isInteger(d)&&d>=0&&d<6&&SH.includes(t)?{id:x.id,d,t,k:d+'-'+t}:null},L=v=>(Array.isArray(v)?v:[]).map(norm).filter(Boolean);
-  for(const x of L(res.remove)){const a=got(w,x.k),b=a.filter(y=>y.id!==x.id);if(b.length<a.length){w.slots[x.k]=b;out++}}
-  for(const x of L(res.add)){const a=got(w,x.k);if(a.some(y=>y.id===x.id)){same++;continue}if(a.length>=I(x.d,x.t).n){full.push(`${nm(x.id)}, ${DAYS[x.d]}${x.d<5?' '+S[x.t].name:''}`);continue}w.slots[x.k]=[...a,{id:x.id}];put++}
-  if(put||out){undo={k:key(start),w:before,days:[0,1,2,3,4,5].filter(d=>JSON.stringify(pack(w,d))!==JSON.stringify(pack(before,d)))};setWeek(w)}
-  const un=(Array.isArray(res.unclear)?res.unclear:[]).map(String).filter(Boolean).slice(0,8),msg=[];
-  if(put)msg.push(put===1?'נוסף שיבוץ אחד.':`נוספו ${put} שיבוצים.`);if(out)msg.push(out===1?'הוסר שיבוץ אחד.':`הוסרו ${out} שיבוצים.`);
-  if(same)msg.push(same===1?'שיבוץ אחד כבר היה בטבלה.':`${same} שיבוצים כבר היו בטבלה.`);
-  if(full.length)msg.push('לא נכנסו, כי המשמרת מלאה:\n'+full.join('\n'));if(un.length)msg.push('לא הבנתי:\n'+un.join('\n'));
-  if(!full.length&&!un.length&&(put||out||same))$('ait').value='';
-  return msg.join('\n')||'לא מצאתי שיבוצים בטקסט. כתוב שם, ימים ובוקר או ערב.'}
-// the text the table was last filled from: Done clears it, but keeps text that was never filled in
-let doneText=null;const wipe=()=>{if($('ait').value.trim()===doneText)$('ait').value='';say('')};
-$('aidone').addEventListener('click',wipe);
-const say=t=>{$('aiout').textContent=t;$('aiout').hidden=!t};
-$('aigo').onclick=()=>{const txt=$('ait').value.trim();if(!txt)return $('ait').focus();if(!active().length)return go('staff');doneText=txt;say(apply(parse(txt)))};
-const dlg=$('dlg');function show(h){dlg.innerHTML=h;if(!dlg.open)dlg.showModal()}
-dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-x]'))dlg.close()});
-$('clear').onclick=()=>{const k=key(start),w=wk();if(!Object.keys(w.slots).some(x=>got(w,x).length))return toast('אין משמרות למחוק בשבוע הזה');
-  show(`<div class="g"><h2>האם אתה בטוח שברצונך למחוק?</h2><p>כל המשמרות של השבוע <bdi dir="rtl">${dm(start)} – ${dm(plus(start,5))}</bdi> יימחקו, ואי אפשר לשחזר אותן. רשימת העובדים ושאר השבועות יישארו.</p><div class="row"><button data-x autofocus>ביטול</button><button class="danger" id="cyes">כן, מחק</button></div></div>`);
-  $('cyes').onclick=()=>{dlg.close();if(key(start)!==k)return;const w=wk();w.slots={};undo=null;setWeek(w)}};
-$('people').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='new')return newEmp();const p=staff[b.dataset.p];if(!p)return;
-  show(`<form id="pf" class="g"><label>שם<input id="pn" maxlength="40" required value="${esc(p.name)}"></label>
-  <fieldset><legend>ימים שיכול לעבוד</legend>${DAYS.map((n,d)=>`<label><input type="checkbox" id="pd${d}" ${(p.off||[]).includes(d)?'':'checked'}>${n}</label>`).join('')}</fieldset>
-  <div class="row"><button class="main">שמור</button><button type="button" data-x>ביטול</button><button type="button" class="danger" id="pdel">הסר עובד</button></div></form>`);
-  $('pf').onsubmit=e=>{e.preventDefault();saveStaff({...p,name:$('pn').value.trim()||p.name,off:[0,1,2,3,4,5].filter(d=>!$('pd'+d).checked)});dlg.close();draw()};
-  $('pdel').onclick=()=>{const pre='hl_shday_'+branchId+'_',today=key(new Date());
-    allKeys(pre).filter(k=>k.slice(pre.length)>=today).forEach(k=>{const v=load(k,null)||{},n={};let c=0;for(const t in v){n[t]=v[t].filter(id=>id!==p.id);if(n[t].length<v[t].length)c=1}if(c)save(k,n)});
-    undo=null;saveStaff({...p,gone:true});dlg.close();draw()}};
-
-
-window.shiftsOpen=()=>{view='home';undo=null;$('aiout').hidden=true;
-  const n=new Date();start=plus(n,(n.getDay()>=4?7:0)-n.getDay());
-  closeKeypad();['setView','histView','repView','docView','anaView'].forEach(id=>{document.getElementById(id).hidden=true});
-  homeView.hidden=true;supView.hidden=true;bar.hidden=true;box.hidden=false;draw();scrollTo(0,0)};
-window.shiftsSync=()=>{if(!box.hidden&&!$('dlg').open)draw()}; // news from another phone
-
-document.getElementById('setShift').addEventListener('click',shiftsOpen);
 })();
 </script>
 
