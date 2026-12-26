@@ -514,6 +514,9 @@ html:has(body.on-home){background:var(--bg)}
 .intro-line{display:block;height:1.5px;width:min(46vw,200px);background:linear-gradient(90deg,transparent,#c7c2b5,transparent);transform:scaleX(0);animation:introLine 1s cubic-bezier(.2,.7,.2,1) 2.1s forwards}
 .intro-t{font-family:var(--display);font-size:clamp(17px,4.8vw,22px);letter-spacing:.06em;color:#c7c2b5;white-space:nowrap}
 .intro-t span{display:inline-block;opacity:0;animation:introCh .35s ease-out forwards}
+.intro-ver{position:fixed;inset-inline:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);text-align:center;font-family:var(--body);font-size:14px;font-weight:600;color:#c7c2b5;opacity:0;animation:introVer .8s ease-out .5s forwards}
+@keyframes introVer{to{opacity:.85}}
+@media (prefers-reduced-motion:reduce){.intro-ver{animation:none;opacity:.85}}
 .intro-reset *{animation:none!important}
 @keyframes introOpen{40%{opacity:1}to{clip-path:circle(75% at 50% 55%);opacity:1;transform:scale(1);filter:blur(0)}}
 @keyframes introShine{to{background-position:0 0}}
@@ -587,6 +590,7 @@ body.kp-open #supView header{padding-block:4px 6px}
 
 <div dir="rtl">
   <div class="intro-bg" id="introBg" aria-hidden="true">
+    <div class="intro-ver" id="introVer"></div>
     <div class="intro-in">
       <div class="logo intro-logo"></div>
       <i class="intro-line"></i>
@@ -1255,7 +1259,6 @@ async function syncPull(){
     seedMark[id]=true; changed=true;
   });
   if(SEED_SEC && SEED_SEC.t){ const c=syncGet("hl_sec",null); if(!c || !(c.t>=SEED_SEC.t)){ save("hl_sec",SEED_SEC); changed=true; } }
-  if(window.shiftsSeed && !seedDone.shift_seed_1){ try{ shiftsSeed(); seedMark.shift_seed_1=true; changed=true; }catch(e){} }
   if(Object.keys(seedMark).length) fetch(SYNC_DB+"/seeds.json",{method:"PATCH",body:JSON.stringify(seedMark)}).catch(()=>{});
   if(Object.keys(syncGet("hl_sync_pending",{})).length) syncSoon();
   if(changed) syncRefresh();
@@ -2103,7 +2106,8 @@ function repOpenSup(id){
 document.getElementById("setSecBtn").addEventListener("click",()=>showSettings("sec"));
 document.getElementById("setBack").addEventListener("click",()=>{ if(setPanel!=="main") showSettings("main"); else { pinOk=false; showHome(); } });
 // set when the site file (index.html) is built
-const APP_BUILD="26.12.2026 · 13:40";
+const APP_BUILD="26.12.2026 · 15:48";
+document.getElementById("introVer").textContent = APP_BUILD.startsWith("__") ? "" : "גרסה "+APP_BUILD;
 document.getElementById("appVer").textContent = APP_BUILD.startsWith("__") ? "גרסת תצוגה (קישור Claude)" : "עדכון אחרון של האפליקציה: "+APP_BUILD;
 function repPerUI(){ document.querySelectorAll("#repPer button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===repPeriod?"true":"false"));
   const box=document.getElementById("repRange"); box.hidden=repPeriod!=="custom";
@@ -3029,6 +3033,11 @@ header .in>div:nth-child(2){justify-self:start;text-align:center}header .nav{jus
 #left{width:92px;height:92px;border-radius:14px;background:#f7f5ef;color:#1c322a;display:grid;place-content:center;text-align:center;font-size:13px;font-weight:500;line-height:1.2}#left b{font-size:40px;font-weight:800;line-height:1}
 #status{margin-top:4px}#status:empty{display:none}.nav{display:flex;align-items:center;gap:6px}.nav b{min-width:112px;text-align:center;font-size:17px}.nav button{width:48px;padding:0;font-size:22px}
 .top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-bottom:-6px}.top button{border:0;padding:0;font-weight:800}.top span{font-size:15px;font-weight:700}
+input:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+header.st .in>div:nth-child(2){text-align:start}header.st #status{font-size:16px;opacity:.85}
+#people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#people button{min-height:84px;border:0;border-radius:14px;background:#1c322a;color:#e9e6df;font:400 21px/1.2 "Secular One",Assistant,Arial;overflow-wrap:anywhere}
+#people .new{background:none;border:2px dashed var(--ink);color:var(--ink);display:grid;place-content:center;justify-items:center;font-size:16px}#people .new b{font-size:30px;line-height:1;font-weight:400}
 </style>
 <header><div class="in">
   <div class="top"><button id="exit">→ חזרה</button><span id="br"></span></div>
@@ -3100,20 +3109,15 @@ header .in>div:nth-child(2){justify-self:start;text-align:center}header .nav{jus
 </main>
 
 <style>
-#people{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}#people button{background:var(--card);border-color:var(--line);text-align:start}#people small{display:block;font-size:13px;font-weight:400}
 .g{display:grid;gap:12px}#v-staff label{font-weight:500}
 dialog{border:0;border-radius:16px;padding:20px;width:min(420px,calc(100vw - 24px));max-height:86vh;overflow:auto;background:var(--card);color:var(--ink)}dialog::backdrop{background:#0009}
 fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}legend{font-weight:700;padding:0}fieldset label{display:flex;gap:7px;align-items:center;min-height:44px}input[type=checkbox]{width:22px;height:22px;accent-color:#1c322a}
 .danger{color:var(--red);border-color:var(--red)}
 #toast{white-space:pre-line;position:fixed;bottom:18px;left:16px;right:16px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#b3341a;color:#fff;padding:12px 18px;border-radius:12px;font-weight:500}
 </style>
-<main class="in" id="v-staff" hidden><div class="g">
-  <button class="back" style="justify-self:start">חזרה לכל הימים</button>
-  <label for="names">הוסף שמות, עם פסיק או שורה בין שם לשם</label>
-  <textarea id="names" rows="3"></textarea>
-  <button class="main" id="add" disabled style="justify-self:start">הוסף עובדים</button>
+<main class="in" id="v-staff" hidden>
   <div id="people"></div>
-</div></main>
+</main>
 <dialog id="dlg" aria-label="חלון"></dialog>
 <div id="toast" role="alert" hidden></div>
 
@@ -3153,26 +3157,27 @@ function saveStaff(p){staff[p.id]=p;save(empKey(p.id),p)}
 
 const V='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M3 11l5 5L17 5"/></svg>';
 function draw(){
-  readStaff();$('br').textContent='סניף '+branch().name;$('exit').hidden=view!=='home';
+  readStaff();$('br').textContent='סניף '+branch().name;$('exit').hidden=view!=='home'&&view!=='staff';
   const w=wk(),foc=root.activeElement?.id,miss=missing(w);
   for(const v of ['home','day','staff','ai','preview'])$('v-'+v).hidden=v!==view;
   $('title').textContent=view==='day'?'יום '+DAYS[day]+(part&&day<5?', '+S[part].name:''):view==='staff'?'עובדים':view==='ai'?'מילוי AI':view==='preview'?'תצוגה מקדימה':'סידור משמרות';
   root.querySelector('.nav').hidden=view==='staff';
   $('range').textContent=view==='day'?dm(plus(start,day)):dm(start)+' – '+dm(plus(start,5));
-  if(ready)$('status').textContent=view==='staff'?active().length+' עובדים ברשימה':!active().length?'התחל בהוספת עובדים':'';
+  if(ready)$('status').textContent=view==='staff'?(active().length===1?'עובד אחד':active().length+' עובדים'):!active().length?'התחל בהוספת עובדים':'';
   $('left').hidden=!ready||view==='staff'||!active().length;$('ln').textContent=miss;$('lt').textContent=miss===1?'משמרת נותרה':miss?'משמרות נותרו':'השבוע מלא';
   $('days').innerHTML=DAYS.map((n,d)=>`<div class="r"><button class="h" id="d${d}" data-d="${d}">${n}<small>${dm(plus(start,d))}</small></button>`+on(d).map(t=>{const a=got(w,d+'-'+t);return `<button id="d${d}${t}" data-d="${d}" data-t="${t}" class="s ${t==='e'?'ev':d===5?'one':''}"><b>${I(d,t).name}<bdi dir="ltr">${a.length}/${I(d,t).n}</bdi></b><span class="q">${Array.from({length:Math.max(a.length,I(d,t).n)},(_,i)=>a[i]?`<i>${esc(nm(a[i].id))}</i>`:'<i class="o"></i>').join('')}</span></button>`}).join('')+'</div>').join('');
   const P=active();
   $('two').innerHTML=(part&&day<5?[part]:on(day)).map(t=>{const k=day+'-'+t,o=t==='m'?'e':'m',a=got(w,k).map(x=>x.id),b=day===5?[]:got(w,day+'-'+o).map(x=>x.id),L=[...P,...a.filter(id=>!P.some(p=>p.id===id)).map(id=>({id,name:nm(id)}))];
     return `<section><div class="sh ${t}"><div><h2>${I(day,t).name}</h2><bdi dir="ltr">${time(I(day,t))}</bdi></div><b>${a.length} מתוך ${I(day,t).n}</b></div><div class="names">${L.map((p,i)=>{const on=a.includes(p.id),why=on?'':b.includes(p.id)?'ב'+S[o].name:!can(p,day,t)?'לא זמין':'';return `<button id="n-${t}${i}" data-t="${t}" data-id="${esc(p.id)}" aria-pressed="${on}"><span>${esc(p.name)}${why?` <small>${why}</small>`:''}</span>${on?V:''}</button>`}).join('')}</div></section>`}).join('')+(P.length?'':'<button class="main" id="goadd" style="grid-column:1/-1">הוסף עובדים</button>');
-  $('people').innerHTML=P.map((p,i)=>`<button id="w${i}" data-p="${esc(p.id)}">${esc(p.name)}<small>${p.m===false?'ערב בלבד':p.e===false?'בוקר בלבד':'בוקר וערב'}</small></button>`).join('');
-  for(const b of ['add','pdf','pdf2','gopre','aigo','clear'])$(b).disabled=!ready||b==='aigo'&&aiBusy;
+  const st=view==='staff';root.querySelector('header').classList.toggle('st',st);
+  $('people').innerHTML=P.map((p,i)=>`<button id="w${i}" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')+'<button class="new" id="new"><b>+</b>עובד חדש</button>';
+  for(const b of ['pdf','pdf2','gopre','aigo','clear'])$(b).disabled=!ready||b==='aigo'&&aiBusy;
   if(view==='preview'&&ready)$('shot').src=sheet().toDataURL('image/jpeg',.93);
   $('undo').hidden=!undo||undo.k!==key(start);
   if(foc&&root.activeElement?.id!==foc)$(foc)?.focus({preventScroll:true});
 }
 const go=h=>{const m=/^day-([1-6])(?:-([me]))?$/.exec(h);view=m?'day':h==='staff'?'staff':h==='fill-ai'?'ai':h==='preview'?'preview':'home';if(m){day=m[1]-1;part=m[2]||''}draw();scrollTo(0,0)};
-$('exit').onclick=()=>showSettings('main');
+$('exit').onclick=()=>view==='staff'?go('days'):showSettings('main');
 root.querySelectorAll('.back').forEach(b=>b.onclick=()=>go('days'));
 $('gostaff').onclick=()=>go('staff');$('gopre').onclick=()=>{zoom(false);go('preview')};$('goai').onclick=()=>{say('');go('fill-ai')};
 $('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b)go('day-'+(+b.dataset.d+1)+(b.dataset.t?'-'+b.dataset.t:''))};
@@ -3183,8 +3188,9 @@ $('two').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='
   if(a.some(x=>x.id===id))a=a.filter(x=>x.id!==id);else if(a.length>=I(day,t).n)return toast(`${day===5?'ביום שישי':'ב'+S[t].name} אפשר לסמן עד ${I(day,t).n} עובדים. בטל סימון של מישהו קודם`);else a.push({id});
   w.slots[k]=a;undo=null;setWeek(w)};
 $('undo').onclick=()=>{const u=undo;undo=null;setWeek(u.w,u.days);say('המילוי בוטל.')};
-$('add').onclick=()=>{const have=new Set(active().map(p=>p.name)),L=$('names').value.split(/[,،\n]+/).map(s=>s.trim().slice(0,40)).filter(s=>s&&!have.has(s)&&have.add(s));
-  L.forEach((name,i)=>saveStaff({id:'p'+Date.now().toString(36)+i+Math.random().toString(36).slice(2,6),name,m:true,e:true,off:[],max:6,at:Date.now()+i}));$('names').value='';draw()};
+const newEmp=()=>{show(`<form id="nf" class="g"><h2>עובד חדש</h2><label>שם<input id="nn" maxlength="40" required autocomplete="off" enterkeyhint="done"></label><p id="ne" class="danger" role="alert"></p><div class="row"><button class="main">הוסף</button><button type="button" data-x>ביטול</button></div></form>`);$('nn').focus();
+  $('nf').onsubmit=e=>{e.preventDefault();const name=$('nn').value.trim().replace(/\\s+/g,' ');if(!name)return;if(active().some(p=>p.name===name)){$('ne').textContent='כבר יש עובד בשם הזה';return}
+    saveStaff({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,m:true,e:true,off:[],max:6,at:Date.now()});dlg.close();draw()}};
 
 /* PDF: the week is drawn on a canvas, so the browser lays out the Hebrew, and
    that picture is wrapped as a one-page A4 landscape PDF. */
@@ -3294,12 +3300,11 @@ dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-x]')
 $('clear').onclick=()=>{const k=key(start),w=wk();if(!Object.keys(w.slots).some(x=>got(w,x).length))return toast('אין משמרות למחוק בשבוע הזה');
   show(`<div class="g"><h2>האם אתה בטוח שברצונך למחוק?</h2><p>כל המשמרות של השבוע <bdi dir="rtl">${dm(start)} – ${dm(plus(start,5))}</bdi> יימחקו, ואי אפשר לשחזר אותן. רשימת העובדים ושאר השבועות יישארו.</p><div class="row"><button data-x autofocus>ביטול</button><button class="danger" id="cyes">כן, מחק</button></div></div>`);
   $('cyes').onclick=()=>{dlg.close();if(key(start)!==k)return;const w=wk();w.slots={};undo=null;setWeek(w)}};
-$('people').onclick=e=>{const b=e.target.closest('button');if(!b||!ready)return;const p=staff[b.dataset.p];
+$('people').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='new')return newEmp();const p=staff[b.dataset.p];if(!p)return;
   show(`<form id="pf" class="g"><label>שם<input id="pn" maxlength="40" required value="${esc(p.name)}"></label>
-  <fieldset><legend>משמרות</legend>${SH.map(t=>`<label><input type="checkbox" id="p-${t}" ${p[t]!==false?'checked':''}>${S[t].name}</label>`).join('')}</fieldset>
   <fieldset><legend>ימים שיכול לעבוד</legend>${DAYS.map((n,d)=>`<label><input type="checkbox" id="pd${d}" ${(p.off||[]).includes(d)?'':'checked'}>${n}</label>`).join('')}</fieldset>
   <div class="row"><button class="main">שמור</button><button type="button" data-x>ביטול</button><button type="button" class="danger" id="pdel">הסר עובד</button></div></form>`);
-  $('pf').onsubmit=e=>{e.preventDefault();saveStaff({...p,name:$('pn').value.trim()||p.name,m:$('p-m').checked,e:$('p-e').checked,off:[0,1,2,3,4,5].filter(d=>!$('pd'+d).checked)});dlg.close();draw()};
+  $('pf').onsubmit=e=>{e.preventDefault();saveStaff({...p,name:$('pn').value.trim()||p.name,off:[0,1,2,3,4,5].filter(d=>!$('pd'+d).checked)});dlg.close();draw()};
   $('pdel').onclick=()=>{const pre='hl_shday_'+branchId+'_',today=key(new Date());
     allKeys(pre).filter(k=>k.slice(pre.length)>=today).forEach(k=>{const v=load(k,null)||{},n={};let c=0;for(const t in v){n[t]=v[t].filter(id=>id!==p.id);if(n[t].length<v[t].length)c=1}if(c)save(k,n)});
     undo=null;saveStaff({...p,gone:true});dlg.close();draw()}};
@@ -3309,11 +3314,6 @@ window.shiftsOpen=()=>{view='home';undo=null;$('aiout').hidden=true;
   const n=new Date();start=plus(n,(n.getDay()>=4?7:0)-n.getDay());
   closeKeypad();['setView','histView','repView','docView','anaView'].forEach(id=>{document.getElementById(id).hidden=true});
   homeView.hidden=true;supView.hidden=true;bar.hidden=true;box.hidden=false;draw();scrollTo(0,0)};
-// first fill of the Rishon schedule, once for all phones: a name already typed is reused, a day already filled is left alone
-window.shiftsSeed=()=>{const x=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("eyJzIjogW1sicDEiLCAi15zXmdeQ150iXSwgWyJwMiIsICLXkNeZ16rXmSJdLCBbInAzIiwgIteT16DXmdeQ15wiXSwgWyJwNCIsICLXoteW16jXqteZIl0sIFsicDUiLCAi16jXnteZIl0sIFsicDYiLCAi15DXkdeZIl0sIFsicDciLCAi16rXldee16giXSwgWyJwOCIsICLXldei16DXldeg15UiXSwgWyJwOSIsICLXp9ec15nXmdeR16jXmCJdLCBbInAxMCIsICLXoteo158iXV0sICJkIjogeyIyMDI2LTEyLTI3IjogeyJtIjogWzUsIDYsIDEsIDNdLCAiZSI6IFs0LCAxXX0sICIyMDI2LTEyLTI4IjogeyJtIjogWzUsIDYsIDEsIDJdLCAiZSI6IFsxLCA1XX0sICIyMDI2LTEyLTI5IjogeyJtIjogWzUsIDYsIDIsIDNdLCAiZSI6IFs4LCA3XX0sICIyMDI2LTEyLTMwIjogeyJtIjogWzUsIDYsIDMsIDJdLCAiZSI6IFs0LCAzXX0sICIyMDI2LTEyLTMxIjogeyJtIjogWzUsIDYsIDMsIDFdLCAiZSI6IFs4LCAzXX0sICIyMDI3LTAxLTAxIjogeyJtIjogWzYsIDMsIDUsIDEsIDldfX19"),c=>c.charCodeAt(0)))),E='hl_shemp_rishon_',ids={};
-  const have={};allKeys(E).forEach(k=>{const v=load(k,null);if(v&&v.name&&!v.gone)have[v.name]=k.slice(E.length)});
-  x.s.forEach(([id,name],i)=>{ids[id]=have[name]||id;if(!have[name])save(E+id,{id,name,m:true,e:true,off:[],max:6,at:i+1})});
-  for(const d in x.d){const k='hl_shday_rishon_'+d,v=load(k,null);if(v&&Object.values(v).some(a=>a.length))continue;const n={};for(const t in x.d[d])n[t]=x.d[d][t].map(i=>ids['p'+i]);save(k,n)}};
 window.shiftsSync=()=>{if(!box.hidden&&!$('dlg').open)draw()}; // news from another phone
 
 document.getElementById('setShift').addEventListener('click',shiftsOpen);
