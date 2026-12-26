@@ -1255,6 +1255,7 @@ async function syncPull(){
     seedMark[id]=true; changed=true;
   });
   if(SEED_SEC && SEED_SEC.t){ const c=syncGet("hl_sec",null); if(!c || !(c.t>=SEED_SEC.t)){ save("hl_sec",SEED_SEC); changed=true; } }
+  if(window.shiftsSeed && !seedDone.shift_seed_1){ try{ shiftsSeed(); seedMark.shift_seed_1=true; changed=true; }catch(e){} }
   if(Object.keys(seedMark).length) fetch(SYNC_DB+"/seeds.json",{method:"PATCH",body:JSON.stringify(seedMark)}).catch(()=>{});
   if(Object.keys(syncGet("hl_sync_pending",{})).length) syncSoon();
   if(changed) syncRefresh();
@@ -2102,7 +2103,7 @@ function repOpenSup(id){
 document.getElementById("setSecBtn").addEventListener("click",()=>showSettings("sec"));
 document.getElementById("setBack").addEventListener("click",()=>{ if(setPanel!=="main") showSettings("main"); else { pinOk=false; showHome(); } });
 // set when the site file (index.html) is built
-const APP_BUILD="26.12.2026 · 13:28";
+const APP_BUILD="26.12.2026 · 13:40";
 document.getElementById("appVer").textContent = APP_BUILD.startsWith("__") ? "גרסת תצוגה (קישור Claude)" : "עדכון אחרון של האפליקציה: "+APP_BUILD;
 function repPerUI(){ document.querySelectorAll("#repPer button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===repPeriod?"true":"false"));
   const box=document.getElementById("repRange"); box.hidden=repPeriod!=="custom";
@@ -3308,6 +3309,11 @@ window.shiftsOpen=()=>{view='home';undo=null;$('aiout').hidden=true;
   const n=new Date();start=plus(n,(n.getDay()>=4?7:0)-n.getDay());
   closeKeypad();['setView','histView','repView','docView','anaView'].forEach(id=>{document.getElementById(id).hidden=true});
   homeView.hidden=true;supView.hidden=true;bar.hidden=true;box.hidden=false;draw();scrollTo(0,0)};
+// first fill of the Rishon schedule, once for all phones: a name already typed is reused, a day already filled is left alone
+window.shiftsSeed=()=>{const x=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("eyJzIjogW1sicDEiLCAi15zXmdeQ150iXSwgWyJwMiIsICLXkNeZ16rXmSJdLCBbInAzIiwgIteT16DXmdeQ15wiXSwgWyJwNCIsICLXoteW16jXqteZIl0sIFsicDUiLCAi16jXnteZIl0sIFsicDYiLCAi15DXkdeZIl0sIFsicDciLCAi16rXldee16giXSwgWyJwOCIsICLXldei16DXldeg15UiXSwgWyJwOSIsICLXp9ec15nXmdeR16jXmCJdLCBbInAxMCIsICLXoteo158iXV0sICJkIjogeyIyMDI2LTEyLTI3IjogeyJtIjogWzUsIDYsIDEsIDNdLCAiZSI6IFs0LCAxXX0sICIyMDI2LTEyLTI4IjogeyJtIjogWzUsIDYsIDEsIDJdLCAiZSI6IFsxLCA1XX0sICIyMDI2LTEyLTI5IjogeyJtIjogWzUsIDYsIDIsIDNdLCAiZSI6IFs4LCA3XX0sICIyMDI2LTEyLTMwIjogeyJtIjogWzUsIDYsIDMsIDJdLCAiZSI6IFs0LCAzXX0sICIyMDI2LTEyLTMxIjogeyJtIjogWzUsIDYsIDMsIDFdLCAiZSI6IFs4LCAzXX0sICIyMDI3LTAxLTAxIjogeyJtIjogWzYsIDMsIDUsIDEsIDldfX19"),c=>c.charCodeAt(0)))),E='hl_shemp_rishon_',ids={};
+  const have={};allKeys(E).forEach(k=>{const v=load(k,null);if(v&&v.name&&!v.gone)have[v.name]=k.slice(E.length)});
+  x.s.forEach(([id,name],i)=>{ids[id]=have[name]||id;if(!have[name])save(E+id,{id,name,m:true,e:true,off:[],max:6,at:i+1})});
+  for(const d in x.d){const k='hl_shday_rishon_'+d,v=load(k,null);if(v&&Object.values(v).some(a=>a.length))continue;const n={};for(const t in x.d[d])n[t]=x.d[d][t].map(i=>ids['p'+i]);save(k,n)}};
 window.shiftsSync=()=>{if(!box.hidden&&!$('dlg').open)draw()}; // news from another phone
 
 document.getElementById('setShift').addEventListener('click',shiftsOpen);
