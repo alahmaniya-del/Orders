@@ -1182,7 +1182,7 @@ const save = (k,v)=>{ const s=JSON.stringify(v); MEM[k]=s; try{localStorage.setI
 // shared between all phones: order history, targets, prices, names, added / hidden / removed products
 var SYNC_DB="https://halechmania-orders-default-rtdb.europe-west1.firebasedatabase.app/shops/halechmania-rishon";
 var OP_RE_S=/^hl_(targets|prices|names|extra|hidden|removed)_/;
-var syncRe=/^hl_(hist|histreset|targets|prices|names|extra|hidden|removed|lock|budget|plmap|shday|shemp)_|^hl_sec$/;
+var syncRe=/^hl_(hist|histreset|targets|prices|names|extra|hidden|removed|lock|budget|plmap|shday|shemp|shavl)_|^hl_sec$/;
 // a code change made in the Claude link (newest one wins)
 var SEED_SEC=null;
 function syncGet(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}}
@@ -2121,7 +2121,7 @@ function repOpenSup(id){
 document.getElementById("setSecBtn").addEventListener("click",()=>showSettings("sec"));
 document.getElementById("setBack").addEventListener("click",()=>{ if(setPanel!=="main") showSettings("main"); else { pinOk=false; showHome(); } });
 // set when the site file (index.html) is built
-const APP_BUILD="27.12.2026 · 07:50";
+const APP_BUILD="29.12.2026 · 09:24";
 document.getElementById("introVer").textContent = APP_BUILD.startsWith("__") ? "" : "גרסה "+APP_BUILD;
 document.getElementById("appVer").textContent = APP_BUILD.startsWith("__") ? "גרסת תצוגה (קישור Claude)" : "עדכון אחרון של האפליקציה: "+APP_BUILD;
 function repPerUI(){ document.querySelectorAll("#repPer button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.p===repPeriod?"true":"false"));
@@ -3151,6 +3151,7 @@ header.st .in>div:nth-child(2){text-align:start}header.st #status{font-size:16px
 @media(min-width:700px){#days .r{grid-template-columns:150px minmax(0,1fr) minmax(0,1fr)}#days .s{font-size:16px;padding:12px 16px}}
 </style>
 <main class="in" id="v-home">
+  <section id="gap" hidden></section>
   <div id="days"></div>
   <div id="bars"><button id="gopre" disabled>תצוגה מקדימה</button><button id="pdf" disabled>ייצא ל-<bdi>PDF</bdi></button><button id="gostaff">עובדים</button><button id="goai">מילוי AI</button><button id="clear" disabled>ניקוי משמרות</button></div>
 </main>
@@ -3166,6 +3167,23 @@ header.st .in>div:nth-child(2){text-align:start}header.st #status{font-size:16px
   <p id="zoomt">לחץ על הדף כדי להגדיל</p>
   <button class="big" id="pdf2" disabled>ייצא ל-<bdi>PDF</bdi></button>
   <button class="big back main">סיום</button>
+</main>
+
+<style>
+#gap{background:var(--card);border-radius:14px;padding:16px;margin-bottom:16px;display:grid;gap:12px}
+#gap .m{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#gap .m button{display:flex;justify-content:space-between;align-items:center;gap:6px;border-color:var(--red);padding:8px 12px;font-weight:700;text-align:start}#gap .m b{color:var(--red);white-space:nowrap;font-size:15px}
+#gap p{font-size:15px}
+header.wz .in{grid-template-columns:minmax(0,1fr)}header.wz .in>div:nth-child(2){display:flex;flex-direction:column;justify-self:stretch;text-align:center}
+header.wz .nav{order:-1;margin:0 0 10px!important}header.wz h1{font-size:40px;overflow-wrap:anywhere}
+#wdays h2{font-size:26px;margin:4px 0 10px}#wdays section+section{margin-top:22px}
+#wdays .d{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#wdays button{min-height:80px;padding:6px;border:1.5px solid var(--line);background:var(--card);font-size:20px;font-weight:700;line-height:1.2}#wdays em{display:block;font-style:normal;font-size:13px;font-weight:600;line-height:1.2;margin-bottom:2px}#wdays button[aria-disabled=true]{opacity:.5;cursor:default}#wdays small{display:block;font-size:14px;font-weight:600}
+#wdays button[aria-pressed=true]{background:var(--pick);color:var(--pickink);border-color:var(--pick)}
+#wn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;margin-top:26px}#wn button{min-height:60px;font-size:20px}#wnext{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+<main class="in" id="v-wiz" hidden>
+  <div id="wdays"></div>
+  <div id="wn"><button id="wprev">הקודם</button><button class="main" id="wnext"></button></div>
 </main>
 
 <main class="in" id="v-ai" hidden>
@@ -3223,7 +3241,7 @@ const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שיש
 const S={m:{name:'בוקר',from:'10:00',to:'18:00',n:4,h:8},e:{name:'ערב',from:'18:00',to:'22:00',n:2,h:4}};
 // Friday is one shift for five, kept under the key 5-m
 const FRI={name:'משמרת אחת',from:'10:00',to:'15:00',n:5,h:5},on=d=>d===5?['m']:SH,I=(d,t)=>d===5?FRI:S[t],time=x=>x.from?x.from+'–'+x.to:'';
-let aiBusy=false,staff={},ready=true,start,undo=null,view='home',day=0,part=''; // part: '' shows the whole day, m or e only that shift
+let wi=0,gap=null,aiBusy=false,staff={},ready=true,start,undo=null,view='home',day=0,part=''; // part: '' shows the whole day, m or e only that shift
 const pad=n=>String(n).padStart(2,'0'),key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const plus=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n),dm=d=>d.getDate()+'.'+(d.getMonth()+1);
 const now=new Date();start=plus(now,(now.getDay()>=4?7:0)-now.getDay()); // from Thursday on, show next week
@@ -3237,6 +3255,11 @@ const got=(w,k)=>(w.slots[k]||[]).filter(Boolean);
 const active=()=>Object.values(staff).filter(s=>!s.gone).sort((a,b)=>(a.at||0)-(b.at||0));
 const nm=id=>staff[id]?.name||'עובד שהוסר';
 const can=(p,d,t)=>(d===5||p[t]!==false)&&!(p.off||[]).includes(d);
+/* What each employee can work this week, marked in the fill screens. No record yet: what the table already has. */
+const avKey=id=>'hl_shavl_'+branchId+'_'+key(start)+'_'+id,avRec=id=>{const v=load(avKey(id),null);return Array.isArray(v)?v:null};
+const marks=(id,w)=>avRec(id)||Object.keys(w.slots).filter(k=>got(w,k).some(x=>x.id===id));
+const setAv=(id,k,yes)=>{const v=avRec(id);if(v&&v.includes(k)!==yes)save(avKey(id),yes?[...v,k]:v.filter(x=>x!==k))};
+const slotKeys=()=>DAYS.flatMap((_,d)=>on(d).map(t=>d+'-'+t)),slotName=k=>DAYS[k[0]]+(k[0]==='5'?'':' '+S[k[2]].name);
 function tally(w){const r={};for(let d=0;d<6;d++)for(const t of on(d))for(const x of got(w,d+'-'+t)){const p=r[x.id]??={m:0,e:0,h:0};p[t]++;p.h+=I(d,t).h}return r}
 function missing(w){let n=0;for(let d=0;d<6;d++)for(const t of on(d))n+=Math.max(0,I(d,t).n-got(w,d+'-'+t).length);return n}
 
@@ -3247,39 +3270,65 @@ function saveStaff(p){staff[p.id]=p;save(empKey(p.id),p)}
 
 const V='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M3 11l5 5L17 5"/></svg>';
 function draw(){
-  readStaff();$('br').textContent='סניף '+branch().name;$('exit').hidden=view!=='home'&&view!=='staff';
-  const w=wk(),foc=root.activeElement?.id,miss=missing(w);
-  for(const v of ['home','day','staff','ai','preview'])$('v-'+v).hidden=v!==view;
-  $('title').textContent=view==='day'?'יום '+DAYS[day]+(part&&day<5?', '+S[part].name:''):view==='staff'?'עובדים':view==='ai'?'מילוי AI':view==='preview'?'תצוגה מקדימה':'סידור משמרות';
+  readStaff();$('br').textContent='סניף '+branch().name;$('exit').hidden=view!=='home'&&view!=='staff'&&view!=='wiz';
+  const w=wk(),foc=root.activeElement?.id,E=active();if(view==='wiz')wi=Math.min(wi,E.length-1);
+  const me=view==='wiz'?E[wi]:null,cnt={};if(me)for(const p of E)for(const k of marks(p.id,w))cnt[k]=(cnt[k]||0)+1;
+  if(me)for(const k of slotKeys())cnt[k]=(cnt[k]||0)+got(w,k).filter(x=>!E.some(p=>p.id===x.id)).length;
+  const miss=me?slotKeys().reduce((n,k)=>n+Math.max(0,I(+k[0],k[2]).n-(cnt[k]||0)),0):missing(w);
+  for(const v of ['home','day','staff','ai','preview','wiz'])$('v-'+v).hidden=v!==view;
+  $('title').textContent=me?me.name:view==='day'?'יום '+DAYS[day]+(part&&day<5?', '+S[part].name:''):view==='staff'?'עובדים':view==='ai'?'מילוי AI':view==='preview'?'תצוגה מקדימה':'סידור משמרות';
   root.querySelector('.nav').hidden=view==='staff';
   $('range').textContent=view==='day'?dm(plus(start,day)):dm(start)+' – '+dm(plus(start,5));
-  if(ready)$('status').textContent=view==='staff'?(active().length===1?'עובד אחד':active().length+' עובדים'):!active().length?'התחל בהוספת עובדים':'';
+  if(ready)$('status').textContent=me?`עובד ${wi+1} מתוך ${E.length}`:view==='staff'?(active().length===1?'עובד אחד':active().length+' עובדים'):!active().length?'התחל בהוספת עובדים':'';
   $('left').hidden=!ready||view==='staff'||!active().length;$('ln').textContent=miss;$('lt').textContent=miss===1?'משמרת נותרה':miss?'משמרות נותרו':'השבוע מלא';
   $('days').innerHTML=DAYS.map((n,d)=>`<div class="r"><button class="h" id="d${d}" data-d="${d}">${n}<small>${dm(plus(start,d))}</small></button>`+on(d).map(t=>{const a=got(w,d+'-'+t);return `<button id="d${d}${t}" data-d="${d}" data-t="${t}" class="s ${t==='e'?'ev':d===5?'one':''}"><b>${I(d,t).name}<bdi dir="ltr">${a.length}/${I(d,t).n}</bdi></b><span class="q">${Array.from({length:Math.max(a.length,I(d,t).n)},(_,i)=>a[i]?`<i>${esc(nm(a[i].id))}</i>`:'<i class="o"></i>').join('')}</span></button>`}).join('')+'</div>').join('');
   const P=active();
   $('two').innerHTML=(part&&day<5?[part]:on(day)).map(t=>{const k=day+'-'+t,o=t==='m'?'e':'m',a=got(w,k).map(x=>x.id),b=day===5?[]:got(w,day+'-'+o).map(x=>x.id),L=[...P,...a.filter(id=>!P.some(p=>p.id===id)).map(id=>({id,name:nm(id)}))];
-    return `<section><div class="sh ${t}"><div><h2>${I(day,t).name}</h2><bdi dir="ltr">${time(I(day,t))}</bdi></div><b>${a.length} מתוך ${I(day,t).n}</b></div><div class="names">${L.map((p,i)=>{const on=a.includes(p.id),why=on?'':b.includes(p.id)?'ב'+S[o].name:!can(p,day,t)?'לא זמין':'';return `<button id="n-${t}${i}" data-t="${t}" data-id="${esc(p.id)}" aria-pressed="${on}"><span>${esc(p.name)}${why?` <small>${why}</small>`:''}</span>${on?V:''}</button>`}).join('')}</div></section>`}).join('')+(P.length?'':'<button class="main" id="goadd" style="grid-column:1/-1">הוסף עובדים</button>');
-  const st=view==='staff';root.querySelector('header').classList.toggle('st',st);
+    return `<section><div class="sh ${t}"><div><h2>${I(day,t).name}</h2><bdi dir="ltr">${time(I(day,t))}</bdi></div><b>${a.length} מתוך ${I(day,t).n}</b></div><div class="names">${L.map((p,i)=>{const on=a.includes(p.id),why=on?'':b.includes(p.id)?'ב'+S[o].name:avRec(p.id)?.includes(k)?'יכול':!can(p,day,t)?'לא זמין':'';return `<button id="n-${t}${i}" data-t="${t}" data-id="${esc(p.id)}" aria-pressed="${on}"><span>${esc(p.name)}${why?` <small>${why}</small>`:''}</span>${on?V:''}</button>`}).join('')}</div></section>`}).join('')+(P.length?'':'<button class="main" id="goadd" style="grid-column:1/-1">הוסף עובדים</button>');
+  const st=view==='staff';root.querySelector('header').classList.toggle('st',st||!!me);root.querySelector('header').classList.toggle('wz',!!me);
+  if(me){const mine=marks(me.id,w);$('left').hidden=true;
+    $('wdays').innerHTML=SH.map(t=>`<section><h2>${S[t].name}</h2><div class="d">`+DAYS.map((n,d)=>{if(!on(d).includes(t))return '';const k=d+'-'+t,y=mine.includes(k),z=Math.max(0,I(d,t).n-(cnt[k]||0));return `<button id="x${k}" data-k="${k}" aria-pressed="${y}" aria-disabled="${!y&&!z}"><em><bdi dir="ltr">${cnt[k]||0}/${I(d,t).n}</bdi></em>${n}<small>${dm(plus(start,d))}</small></button>`}).join('')+'</div></section>').join('');
+    $('wprev').disabled=!wi;$('wnext').textContent=wi<E.length-1?'הבא: '+E[wi+1].name:'סיום'}
+  if(gap&&gap.k!==key(start))gap=null;$('gap').hidden=!gap;
+  if(gap){const L=slotKeys().map(k=>[k,I(+k[0],k[2]).n-got(w,k).length]).filter(x=>x[1]>0),out=gap.out.filter(x=>!got(w,x.k).some(y=>y.id===x.id)&&staff[x.id]&&!staff[x.id].gone),by={};out.forEach(x=>(by[x.k]??=[]).push(nm(x.id)));
+    $('gap').innerHTML=`<h2>${L.length?'מה חסר':'השבוע מלא'}</h2>`+(L.length?`<p>לחץ על משמרת כדי להשלים אותה.</p><div class="m">${L.map(([k,n])=>`<button id="g${k}" data-k="${k}"><span>${slotName(k)}</span><b>${n===1?'חסר 1':'חסרים '+n}</b></button>`).join('')}</div>`:'')+(out.length?`<p><b>סימנת, אבל המשמרת כבר מלאה:</b><br>${Object.keys(by).map(k=>slotName(k)+': '+esc(by[k].join(', '))).join('<br>')}</p>`:'')+`<div class="row">${undo&&undo.k===key(start)?'<button id="gundo">בטל מילוי</button>':''}<button id="gx">סגור</button></div>`}
   $('people').innerHTML=P.map((p,i)=>`<button id="w${i}" data-p="${esc(p.id)}">${esc(p.name)}</button>`).join('')+'<button class="new" id="new"><b>+</b>עובד חדש</button>';
   for(const b of ['pdf','pdf2','gopre','aigo','clear'])$(b).disabled=!ready||b==='aigo'&&aiBusy;
   if(view==='preview'&&ready)$('shot').src=sheet().toDataURL('image/jpeg',.93);
   $('undo').hidden=!undo||undo.k!==key(start);
   if(foc&&root.activeElement?.id!==foc)$(foc)?.focus({preventScroll:true});
 }
-const go=h=>{const m=/^day-([1-6])(?:-([me]))?$/.exec(h);view=m?'day':h==='staff'?'staff':h==='fill-ai'?'ai':h==='preview'?'preview':'home';if(m){day=m[1]-1;part=m[2]||''}draw();scrollTo(0,0)};
-$('exit').onclick=()=>view==='staff'?go('days'):showSettings('main');
+const go=h=>{const m=/^day-([1-6])(?:-([me]))?$/.exec(h);view=m?'day':h==='staff'?'staff':h==='fill-ai'?'ai':h==='preview'?'preview':h==='wiz'?'wiz':'home';if(m){day=m[1]-1;part=m[2]||''}draw();scrollTo(0,0)};
+$('exit').onclick=()=>view==='staff'||view==='wiz'?go('days'):showSettings('main');
 root.querySelectorAll('.back').forEach(b=>b.onclick=()=>go('days'));
-$('gostaff').onclick=()=>go('staff');$('gopre').onclick=()=>{zoom(false);go('preview')};$('goai').onclick=()=>{say('');go('fill-ai')};
+$('gostaff').onclick=()=>go('staff');$('gopre').onclick=()=>{zoom(false);go('preview')};$('goai').onclick=()=>{if(!active().length){toast('קודם הוסף עובדים');return go('staff')}wi=0;go('wiz')};
+/* fill screens: one employee at a time, every day and shift on the screen */
+const mark=f=>{const p=active()[wi];if(!p)return;const w=wk(),v=marks(p.id,w);save(avKey(p.id),slotKeys().filter(k=>f(k,v.includes(k),p)));draw()};
+$('wdays').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;if(b.getAttribute('aria-disabled')==='true')return toast(slotName(b.dataset.k)+': המשמרת מלאה');mark((k,y)=>k===b.dataset.k?!y:y)};
+$('wprev').onclick=()=>{wi--;draw();scrollTo(0,0)};
+$('wnext').onclick=()=>{if(wi<active().length-1){wi++;draw();scrollTo(0,0)}else finish()};
+/* Marks to table. A shift with room takes everyone marked. An overfull one keeps who was already in it,
+   then prefers people with no other shift that day and with the fewest shifts so far. */
+function finish(){
+  const w=wk(),before=clone(w),E=active(),M=Object.fromEntries(E.map(p=>[p.id,marks(p.id,w)])),n={},out=[],over=[];
+  const put=(k,ids)=>{w.slots[k]=ids.map(id=>({id}));ids.forEach(id=>n[id]=(n[id]||0)+1)};
+  for(const k of slotKeys()){const was=got(before,k).map(x=>x.id),gone=was.filter(id=>!M[id]),yes=E.filter(p=>M[p.id].includes(k)).map(p=>p.id),ids=[...gone,...was.filter(id=>yes.includes(id)),...yes.filter(id=>!was.includes(id))];
+    if(ids.length<=I(+k[0],k[2]).n)put(k,ids);else{over.push([k,ids,was]);w.slots[k]=[]}}
+  for(const[k,ids,was]of over){const o=k[0]==='5'?null:k[0]+'-'+(k[2]==='m'?'e':'m'),both=id=>o&&got(w,o).some(x=>x.id===id)?1:0,s=[...ids].sort((a,b)=>was.includes(b)-was.includes(a)||both(a)-both(b)||(n[a]||0)-(n[b]||0)),N=I(+k[0],k[2]).n;
+    put(k,s.slice(0,N));s.slice(N).forEach(id=>out.push({k,id}))}
+  const days=[0,1,2,3,4,5].filter(d=>JSON.stringify(pack(w,d))!==JSON.stringify(pack(before,d)));
+  undo=days.length?{k:key(start),w:before,days}:null;gap={k:key(start),out};setWeek(w);go('days')}
+$('gap').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)return go('day-'+(+b.dataset.k[0]+1)+'-'+b.dataset.k[2]);if(b.id==='gundo')$('undo').onclick();gap=null;draw()};
 $('days').onclick=e=>{const b=e.target.closest('[data-d]');if(b)go('day-'+(+b.dataset.d+1)+(b.dataset.t?'-'+b.dataset.t:''))};
 const step=n=>{if(view!=='day'){start=plus(start,7*n);return draw()}let d=day+n;if(d<0||d>5){start=plus(start,7*n);d=d<0?5:0}go('day-'+(d+1)+(part?'-'+part:''))};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('two').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='goadd')return go('staff');if(!ready)return toast('עוד רגע, הנתונים נטענים');
   const t=b.dataset.t,id=b.dataset.id,k=day+'-'+t,w=wk();let a=got(w,k);
   if(a.some(x=>x.id===id))a=a.filter(x=>x.id!==id);else if(a.length>=I(day,t).n)return toast(`${day===5?'ביום שישי':'ב'+S[t].name} אפשר לסמן עד ${I(day,t).n} עובדים. בטל סימון של מישהו קודם`);else a.push({id});
-  w.slots[k]=a;undo=null;setWeek(w)};
+  setAv(id,k,a.some(x=>x.id===id));w.slots[k]=a;undo=null;setWeek(w)};
 $('undo').onclick=()=>{const u=undo;undo=null;setWeek(u.w,u.days);say('המילוי בוטל.')};
 const newEmp=()=>{show(`<form id="nf" class="g"><h2>עובד חדש</h2><label>שם<input id="nn" maxlength="40" required autocomplete="off" enterkeyhint="done"></label><p id="ne" class="danger" role="alert"></p><div class="row"><button class="main">הוסף</button><button type="button" data-x>ביטול</button></div></form>`);$('nn').focus();
-  $('nf').onsubmit=e=>{e.preventDefault();const name=$('nn').value.trim().replace(/\\s+/g,' ');if(!name)return;if(active().some(p=>p.name===name)){$('ne').textContent='כבר יש עובד בשם הזה';return}
+  $('nf').onsubmit=e=>{e.preventDefault();const name=$('nn').value.trim().replace(/\s+/g,' ');if(!name)return;if(active().some(p=>p.name===name)){$('ne').textContent='כבר יש עובד בשם הזה';return}
     saveStaff({id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,m:true,e:true,off:[],max:6,at:Date.now()});dlg.close();draw()}};
 
 /* PDF: the week is drawn on a canvas, so the browser lays out the Hebrew, and
@@ -3371,8 +3420,8 @@ function parse(txt){
 function apply(res){
   const w=wk(),ok=new Set(active().map(p=>p.id)),full=[],before=clone(w);let put=0,out=0,same=0;
   const norm=x=>{const d=Number(x?.day),t=d===5?'m':x?.shift;return ok.has(x?.id)&&Number.isInteger(d)&&d>=0&&d<6&&SH.includes(t)?{id:x.id,d,t,k:d+'-'+t}:null},L=v=>(Array.isArray(v)?v:[]).map(norm).filter(Boolean);
-  for(const x of L(res.remove)){const a=got(w,x.k),b=a.filter(y=>y.id!==x.id);if(b.length<a.length){w.slots[x.k]=b;out++}}
-  for(const x of L(res.add)){const a=got(w,x.k);if(a.some(y=>y.id===x.id)){same++;continue}if(a.length>=I(x.d,x.t).n){full.push(`${nm(x.id)}, ${DAYS[x.d]}${x.d<5?' '+S[x.t].name:''}`);continue}w.slots[x.k]=[...a,{id:x.id}];put++}
+  for(const x of L(res.remove)){const a=got(w,x.k),b=a.filter(y=>y.id!==x.id);if(b.length<a.length){w.slots[x.k]=b;setAv(x.id,x.k,false);out++}}
+  for(const x of L(res.add)){const a=got(w,x.k);if(a.some(y=>y.id===x.id)){same++;continue}if(a.length>=I(x.d,x.t).n){full.push(`${nm(x.id)}, ${DAYS[x.d]}${x.d<5?' '+S[x.t].name:''}`);continue}w.slots[x.k]=[...a,{id:x.id}];setAv(x.id,x.k,true);put++}
   if(put||out){undo={k:key(start),w:before,days:[0,1,2,3,4,5].filter(d=>JSON.stringify(pack(w,d))!==JSON.stringify(pack(before,d)))};setWeek(w)}
   const un=(Array.isArray(res.unclear)?res.unclear:[]).map(String).filter(Boolean).slice(0,8),msg=[];
   if(put)msg.push(put===1?'נוסף שיבוץ אחד.':`נוספו ${put} שיבוצים.`);if(out)msg.push(out===1?'הוסר שיבוץ אחד.':`הוסרו ${out} שיבוצים.`);
@@ -3389,7 +3438,7 @@ const dlg=$('dlg');function show(h){dlg.innerHTML=h;if(!dlg.open)dlg.showModal()
 dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-x]'))dlg.close()});
 $('clear').onclick=()=>{const k=key(start),w=wk();if(!Object.keys(w.slots).some(x=>got(w,x).length))return toast('אין משמרות למחוק בשבוע הזה');
   show(`<div class="g"><h2>האם אתה בטוח שברצונך למחוק?</h2><p>כל המשמרות של השבוע <bdi dir="rtl">${dm(start)} – ${dm(plus(start,5))}</bdi> יימחקו, ואי אפשר לשחזר אותן. רשימת העובדים ושאר השבועות יישארו.</p><div class="row"><button data-x autofocus>ביטול</button><button class="danger" id="cyes">כן, מחק</button></div></div>`);
-  $('cyes').onclick=()=>{dlg.close();if(key(start)!==k)return;const w=wk();w.slots={};undo=null;setWeek(w)}};
+  $('cyes').onclick=()=>{dlg.close();if(key(start)!==k)return;const w=wk();w.slots={};undo=null;active().forEach(p=>{if(avRec(p.id))save(avKey(p.id),null)});gap=null;setWeek(w)}};
 $('people').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='new')return newEmp();const p=staff[b.dataset.p];if(!p)return;
   show(`<form id="pf" class="g"><label>שם<input id="pn" maxlength="40" required value="${esc(p.name)}"></label>
   <fieldset><legend>ימים שיכול לעבוד</legend>${DAYS.map((n,d)=>`<label><input type="checkbox" id="pd${d}" ${(p.off||[]).includes(d)?'':'checked'}>${n}</label>`).join('')}</fieldset>
@@ -3400,7 +3449,7 @@ $('people').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=
     undo=null;saveStaff({...p,gone:true});dlg.close();draw()}};
 
 
-window.shiftsOpen=()=>{view='home';undo=null;$('aiout').hidden=true;
+window.shiftsOpen=()=>{view='home';undo=null;gap=null;$('aiout').hidden=true;
   const n=new Date();start=plus(n,(n.getDay()>=4?7:0)-n.getDay());
   closeKeypad();['setView','histView','repView','docView','anaView'].forEach(id=>{document.getElementById(id).hidden=true});
   homeView.hidden=true;supView.hidden=true;bar.hidden=true;box.hidden=false;draw();scrollTo(0,0)};
